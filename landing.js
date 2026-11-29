@@ -169,7 +169,7 @@
     prepareVideo(link.dataset.service);
     const exclusions = document.querySelector('#service-dialog-exclusions');
     const items = [...service.exclusions];
-    if (activitiesWithOutings.has(link.dataset.service)) items.push(transportExclusion);
+    if (activitiesWithOutings.has(link.dataset.service) && link.dataset.service !== 'medical-appointments') items.push(transportExclusion);
     if (link.dataset.service === 'medical-appointments') items.push(medicalCommonExclusion);
     else if (link.dataset.service !== 'family-album') items.push(commonExclusion);
     exclusions.replaceChildren(...items.map((text) => { const item = document.createElement('li'); item.textContent = text; return item; }));
