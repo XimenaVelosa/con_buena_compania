@@ -2,6 +2,7 @@
   const $ = (selector) => document.querySelector(selector);
   let user = null;
   let records = [];
+  let scheduledVisits = [];
   let revision = 0;
   let detailId = null;
   let requestsRevision = 0;
@@ -39,6 +40,7 @@
     const oldUser = user;
     user = null;
     records = [];
+    scheduledVisits = [];
     revision++;
     requestsRevision++;
     requestPage = 1;
@@ -98,8 +100,11 @@
     $('#clients-count').textContent = `${clients.length} de ${records.length} registros`;
     const visitQuery = plain($('#visit-search').value.trim());
     const visits = records.filter((record) => plain([record.fullName, record.visitLocation, record.visitAgentName].join(' ')).includes(visitQuery));
-    renderList('#visit-records', visits, true);
-    $('#visits-count').textContent = `${visits.length} de ${records.length} visitas`;
+    const pending = scheduledVisits.filter((record) => plain([record.fullName, record.scheduledVisit?.visitLocation, record.scheduledVisit?.visitAgentName].join(' ')).includes(visitQuery));
+    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span><small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div></article>`).join('');
+    const completedHtml = visits.map((record) => recordCard(record, true)).join('');
+    $('#visit-records').innerHTML = pendingHtml + completedHtml || '<div class="empty-state"><p>No hay visitas para mostrar.</p></div>';
+    $('#visits-count').textContent = `${pending.length} pendientes · ${visits.length} realizadas`;
   }
 
   async function refresh() {
@@ -108,10 +113,11 @@
     document.querySelectorAll('[data-refresh]').forEach((button) => { button.disabled = true; });
     if (!records.length) for (const selector of ['#recent-records', '#client-records', '#visit-records']) $(selector).innerHTML = '<p class="empty-state" role="status">Cargando registros…</p>';
     try {
-      const result = await api('/clients');
+      const [result, scheduled] = await Promise.all([api('/clients'), api('/service-requests/scheduled')]);
       if (currentRevision !== revision || !user) return;
       if (!Array.isArray(result)) throw new Error('El sistema no devolvió un listado válido.');
       records = result;
+      scheduledVisits = Array.isArray(scheduled) ? scheduled : [];
       notice('');
       render();
     } catch (error) {
@@ -311,21 +317,23 @@
   $('#close-schedule-visit').addEventListener('click', closeVisitSchedule);
   $('#cancel-schedule-visit').addEventListener('click', closeVisitSchedule);
   scheduleVisitDialog.addEventListener('close', () => { scheduledRequest = null; });
-  $('#schedule-visit-form').addEventListener('submit', (event) => {
+  $('#schedule-visit-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     $('#schedule-visit-error').textContent = '';
     if (!form.reportValidity() || !scheduledRequest) return;
     const data = new FormData(form);
     const record = scheduledRequest;
-    closeVisitSchedule();
-    location.hash = 'new-visit';
-    requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('cbc:schedule-visit', { detail: {
-      request: record,
-      visitDate: data.get('visitDate'), visitTime: data.get('visitTime'),
-      visitLocation: data.get('visitLocation'), visitAgentName: data.get('visitAgentName'),
-      confirmationMethod: data.get('confirmationMethod'),
-    } })));
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    submit.textContent = 'Agendando…';
+    try {
+      await api(`/service-requests/${encodeURIComponent(record.id)}/schedule`, { method: 'POST', body: JSON.stringify({ visitDate: data.get('visitDate'), visitTime: data.get('visitTime'), visitLocation: data.get('visitLocation'), visitAgentName: data.get('visitAgentName'), confirmationMethod: data.get('confirmationMethod') }) });
+      closeVisitSchedule();
+      location.hash = 'visits';
+      await refresh();
+    } catch (error) { $('#schedule-visit-error').textContent = error.message; }
+    finally { submit.disabled = false; submit.textContent = 'Agendar visita'; }
   });
   document.addEventListener('cbc:request-saved', () => loadRequests(1));
   window.addEventListener('hashchange', route);

@@ -7,7 +7,9 @@ module.exports = async function handler(request, response) {
   const route = requestUrl.searchParams.get('route') || (typeof request.query?.route === 'string' ? request.query.route : '');
   const path = route ? `/${route}` : requestUrl.pathname.replace(/^\/api/, '');
   const serviceRequestRoute = (path === '/service-requests' && ['GET', 'POST'].includes(request.method))
-    || (path === '/service-requests/options' && request.method === 'GET');
+    || (path === '/service-requests/options' && request.method === 'GET')
+    || (path === '/service-requests/scheduled' && request.method === 'GET')
+    || (/^\/service-requests\/[a-f0-9-]{36}\/schedule$/.test(path) && request.method === 'POST');
   const crmRoute = /^\/(?:auth\/(?:login|logout|session)|clients(?:\/(?:privacy-notice|activity-options|[a-f0-9-]{36}))?)$/.test(path)
     && ['GET', 'POST'].includes(request.method);
   if (!serviceRequestRoute && !crmRoute) {
