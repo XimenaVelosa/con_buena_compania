@@ -74,10 +74,24 @@
     for (const paragraph of notice.paragraphs) {
       const section = document.createElement('section');
       const heading = document.createElement('h3');
-      const text = document.createElement('p');
       heading.textContent = paragraph.title;
-      text.textContent = paragraph.text;
-      section.append(heading, text);
+      section.append(heading);
+      if (paragraph.title === '2. Finalidades') {
+        const list = document.createElement('ol');
+        list.className = 'privacy-purpose-list';
+        list.type = 'a';
+        const purposes = paragraph.text.split(/\s(?=[a-h]\)\s)/).map((item) => item.replace(/^[a-h]\)\s*/, '').trim()).filter(Boolean);
+        for (const purpose of purposes) {
+          const item = document.createElement('li');
+          item.textContent = purpose;
+          list.append(item);
+        }
+        section.append(list);
+      } else {
+        const text = document.createElement('p');
+        text.textContent = paragraph.text;
+        section.append(text);
+      }
       body.append(section);
     }
     document.querySelector('#privacy-version').textContent = `Versión ${notice.version}`;
