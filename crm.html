@@ -115,14 +115,15 @@
     <dialog id="schedule-visit-dialog" class="client-detail schedule-visit-dialog" aria-labelledby="schedule-visit-title">
       <header class="detail-top"><div><p class="eyebrow purple">DESDE LA SOLICITUD</p><h2 id="schedule-visit-title">Agendar visita</h2><p id="schedule-visit-person" class="schedule-visit-person"></p></div><button type="button" id="close-schedule-visit" class="detail-close" aria-label="Cerrar agenda de visita">×</button></header>
       <form id="schedule-visit-form" class="schedule-visit-form">
+        <section class="schedule-requested-activities"><h3>Actividades de interés</h3><p>Revisa con la persona las actividades y la disponibilidad que indicó en su solicitud.</p><ul id="schedule-visit-activities"></ul></section>
         <div class="field-grid"><label>Fecha de la visita<input name="visitDate" type="date" required /></label><label>Hora<input name="visitTime" type="time" required /></label><label class="wide">Lugar o dirección acordada<input name="visitLocation" type="text" required placeholder="Dirección o zona de la visita" /></label><label class="wide">Responsable de la visita<input name="visitAgentName" type="text" required placeholder="Nombre completo" /></label></div>
         <fieldset class="schedule-confirmation"><legend>Medio de confirmación</legend><div class="schedule-confirmation-options"><label><input name="confirmationMethod" type="radio" value="Llamada" required /><span>Llamada</span></label><label><input name="confirmationMethod" type="radio" value="WhatsApp" /><span>WhatsApp</span></label><label><input name="confirmationMethod" type="radio" value="Correo electrónico" /><span>Correo</span></label></div><p><strong>Protocolo:</strong> primero llama a la persona. Si no responde, envíale un mensaje por WhatsApp para coordinar una llamada.</p></fieldset>
         <section class="schedule-visit-guide"><h3>Guion para finalizar la llamada</h3><p>“El objetivo de esta visita presencial es que usted pueda conocer mejor a Con Buena Compañía. Durante el encuentro le explicaremos detalladamente los términos y condiciones de nuestros servicios y le entregaremos una cotización formal. También queremos conocer sus preferencias, intereses y posibles limitaciones, comprender el acompañamiento que requiere e identificar conjuntamente cualquier condición o riesgo que debamos considerar para prestarle un servicio seguro y adecuado.”</p></section>
-        <p id="schedule-visit-error" class="crm-error" role="alert"></p><div class="request-form-actions"><button type="button" id="cancel-schedule-visit" class="crm-button secondary">Cancelar</button><button type="submit" class="crm-button primary">Continuar al plan de visita</button></div>
+        <p id="schedule-visit-error" class="crm-error" role="alert"></p><div class="request-form-actions"><button type="button" id="cancel-schedule-visit" class="crm-button secondary">Cancelar</button><button type="submit" class="crm-button primary">Agendar visita</button></div>
       </form>
     </dialog>
     <script src="/config.js"></script>
-    <script src="/crm.js?v=20261129-6" defer></script>
+    <script src="/crm.js?v=20261129-7" defer></script>
     <script src="/crm-requests.js?v=20261129-1" defer></script>
     <script src="/emergency-contacts.js" defer></script>
     <script src="/activities.js?v=20261129-1" defer></script>

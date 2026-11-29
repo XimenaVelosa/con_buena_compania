@@ -173,6 +173,10 @@
     $('#schedule-visit-form').elements.visitDate.min = new Date().toLocaleDateString('en-CA');
     $('#schedule-visit-error').textContent = '';
     $('#schedule-visit-person').textContent = `${scheduledRequest.fullName} · ${scheduledRequest.phone}`;
+    const availability = Array.isArray(scheduledRequest.activityAvailability) ? scheduledRequest.activityAvailability : [];
+    $('#schedule-visit-activities').innerHTML = availability.length
+      ? availability.map((activity) => `<li><strong>${escape(activity.title)}</strong>${escape(activity.days.join(', '))} · ${escape(activity.hoursPerDay)} horas al día</li>`).join('')
+      : scheduledRequest.activities.map((activity) => `<li><strong>${escape(activity)}</strong>${escape(scheduledRequest.days.join(', '))} · ${escape(scheduledRequest.hoursPerDay)} horas al día</li>`).join('');
     scheduleVisitDialog.showModal();
   }
 
