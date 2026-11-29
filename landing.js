@@ -169,7 +169,7 @@
     const exclusions = document.querySelector('#service-dialog-exclusions');
     const items = [...service.exclusions];
     if (activitiesWithOutings.has(link.dataset.service)) items.push(transportExclusion);
-    items.push(commonExclusion);
+    if (link.dataset.service !== 'family-album') items.push(commonExclusion);
     exclusions.replaceChildren(...items.map((text) => { const item = document.createElement('li'); item.textContent = text; return item; }));
     document.body.classList.add('dialog-open');
     dialog.showModal();
