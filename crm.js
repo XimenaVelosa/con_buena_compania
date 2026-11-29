@@ -101,7 +101,7 @@
     const visitQuery = plain($('#visit-search').value.trim());
     const visits = records.filter((record) => plain([record.fullName, record.visitLocation, record.visitAgentName].join(' ')).includes(visitQuery));
     const pending = scheduledVisits.filter((record) => plain([record.fullName, record.scheduledVisit?.visitLocation, record.scheduledVisit?.visitAgentName].join(' ')).includes(visitQuery));
-    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span><small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button></article>`).join('');
+    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span>${record.scheduledVisit.visitAddressDetails ? `<small>${escape(`Acceso: ${record.scheduledVisit.visitAddressDetails}`)}</small>` : ''}<small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button></article>`).join('');
     const completedHtml = visits.map((record) => recordCard(record, true)).join('');
     $('#visit-records').innerHTML = pendingHtml + completedHtml || '<div class="empty-state"><p>No hay visitas para mostrar.</p></div>';
     $('#visits-count').textContent = `${pending.length} pendientes · ${visits.length} realizadas`;
@@ -327,7 +327,8 @@
     location.hash = 'new-visit';
     requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('cbc:schedule-visit', { detail: {
       request: record, visitDate: visit.visitDate, visitTime: visit.visitTime,
-      visitLocation: visit.visitLocation, visitAgentName: visit.visitAgentName,
+      visitLocation: visit.visitAddressDetails ? `${visit.visitLocation}. ${visit.visitAddressDetails}` : visit.visitLocation,
+      visitAgentName: visit.visitAgentName,
       confirmationMethod: visit.confirmationMethod,
     } })));
   });
@@ -345,7 +346,7 @@
     submit.disabled = true;
     submit.textContent = 'Agendando…';
     try {
-      await api(`/service-requests/${encodeURIComponent(record.id)}/schedule`, { method: 'POST', body: JSON.stringify({ visitDate: data.get('visitDate'), visitTime: data.get('visitTime'), visitLocation: data.get('visitLocation'), visitAgentName: data.get('visitAgentName'), confirmationMethod: data.get('confirmationMethod') }) });
+      await api(`/service-requests/${encodeURIComponent(record.id)}/schedule`, { method: 'POST', body: JSON.stringify({ visitDate: data.get('visitDate'), visitTime: data.get('visitTime'), visitLocation: data.get('visitLocation'), visitAddressDetails: data.get('visitAddressDetails'), visitAgentName: data.get('visitAgentName'), confirmationMethod: data.get('confirmationMethod') }) });
       closeVisitSchedule();
       location.hash = 'visits';
       await refresh();
