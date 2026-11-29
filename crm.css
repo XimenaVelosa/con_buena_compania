@@ -56,6 +56,12 @@
 .privacy-decisions legend{color:#7d2b8b;font-size:15px;font-weight:700;padding:0 8px}
 .privacy-decisions .check-row{font-size:14px;line-height:1.6;margin-top:18px}
 .privacy-decisions input{flex:none;width:20px;height:20px;margin-top:2px}
+.privacy-sensitive-choice{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px;padding:14px;border-radius:12px;background:#f7f2f8}
+.privacy-sensitive-choice p{flex:1 1 100%;margin:0;color:#344766;font-size:14px;font-weight:700}
+.privacy-sensitive-choice label{display:flex;align-items:center;gap:8px;color:#344766;font-size:14px;cursor:pointer}
+.privacy-sensitive-choice input{margin:0;accent-color:#00aaa8}
+.privacy-consultation{padding:13px 15px;border-left:3px solid #00aaa8;background:#edf7f6;color:#344766;font-size:13px;line-height:1.6}
+.privacy-consultation a{color:#7d2b8b;font-weight:700}
 .crm-view input:disabled,.crm-view textarea:disabled{background:#f2f4f7;color:#61718a}
 .guardian-fields{min-width:0;width:100%;margin:24px 0 0;padding:20px 16px;border:1px solid #e2e8ef;border-radius:14px}
 .guardian-fields legend{padding:0 8px;color:#7d2b8b;font-size:15px;font-weight:700}

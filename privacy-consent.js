@@ -3,8 +3,14 @@
   const panel = document.querySelector('[data-panel="1"]');
   const personal = document.querySelector('#privacy-personal');
   const truth = document.querySelector('#privacy-truth');
-  const sensitive = document.querySelector('#privacy-sensitive');
+  const sensitiveYes = document.querySelector('#privacy-sensitive-yes');
+  const sensitiveNo = document.querySelector('#privacy-sensitive-no');
   const signer = document.querySelector('#privacy-signer');
+  const idNumber = document.querySelector('#privacy-id-number');
+  const email = document.querySelector('#privacy-email');
+  const phone = document.querySelector('#privacy-phone');
+  const city = document.querySelector('#privacy-city');
+  const authorizationDate = document.querySelector('#privacy-date');
   const role = document.querySelector('#privacy-role');
   const basis = document.querySelector('#privacy-basis');
   const error = document.querySelector('#privacy-error');
@@ -14,27 +20,34 @@
   let pendingDraft = null;
   let requestId = 0;
 
+  function sensitiveDecision() {
+    if (sensitiveYes.checked) return true;
+    if (sensitiveNo.checked) return false;
+    return null;
+  }
+
   function allowed() {
-    return Boolean(notice && personal.checked && truth.checked && signer.value.trim().length >= 2 && ['titular', 'representante'].includes(role.value) && (role.value !== 'representante' || basis.value.trim().length >= 10));
+    return Boolean(notice && personal.checked && truth.checked && sensitiveDecision() !== null && signer.value.trim().length >= 2 && idNumber.value.trim().length >= 4 && email.validity.valid && email.value.trim() && phone.value.trim().length >= 7 && city.value.trim().length >= 2 && authorizationDate.value && ['titular', 'representante'].includes(role.value) && (role.value !== 'representante' || basis.value.trim().length >= 10));
   }
 
   function serialize() {
-    return { personalData: personal.checked, truthfulness: truth.checked, sensitiveData: sensitive.checked, signerName: signer.value.trim(), signerRole: role.value, ...(role.value === 'representante' ? { representativeBasis: basis.value.trim() } : {}), version: notice?.version || '', noticeHash: notice?.hash || '' };
+    return { personalData: personal.checked, truthfulness: truth.checked, sensitiveData: sensitiveDecision() === true, signerName: signer.value.trim(), idNumber: idNumber.value.trim(), email: email.value.trim(), phone: phone.value.trim(), city: city.value.trim(), authorizationDate: authorizationDate.value, signerRole: role.value, ...(role.value === 'representante' ? { representativeBasis: basis.value.trim() } : {}), version: notice?.version || '', noticeHash: notice?.hash || '' };
   }
 
   function sync() {
     document.querySelector('#privacy-basis-group').hidden = role.value !== 'representante';
-    personal.disabled = truth.disabled = sensitive.disabled = !notice;
-    signer.disabled = role.disabled = basis.disabled = !notice;
+    personal.disabled = truth.disabled = sensitiveYes.disabled = sensitiveNo.disabled = !notice;
+    signer.disabled = idNumber.disabled = email.disabled = phone.disabled = city.disabled = authorizationDate.disabled = role.disabled = basis.disabled = !notice;
     const basic = allowed();
+    const sensitiveAuthorized = sensitiveDecision() === true;
     for (const element of form.querySelectorAll('input, textarea, select, .location-button, [data-activity-action]')) {
       if (panel.contains(element)) continue;
       if (['visitDate', 'visitTime', 'visitAgentName'].includes(element.name)) continue;
       // The emergency component also controls whether its optional fields are enabled.
       const otherContactInactive = element.matches('[data-emergency-field]') && !document.querySelector('#emergency-add-other').checked;
-      element.disabled = !basic || (!sensitive.checked && sensitiveFields.includes(element.name)) || otherContactInactive || Boolean(window.CBC_ACTIVITIES?.isUnavailable(element));
+      element.disabled = !basic || (!sensitiveAuthorized && sensitiveFields.includes(element.name)) || otherContactInactive || Boolean(window.CBC_ACTIVITIES?.isUnavailable(element));
     }
-    form.querySelectorAll('[data-sensitive-help]').forEach((item) => { item.hidden = sensitive.checked && basic; });
+    form.querySelectorAll('[data-sensitive-help]').forEach((item) => { item.hidden = sensitiveAuthorized && basic; });
     document.querySelector('#visit-privacy-help').hidden = basic;
     error.textContent = '';
   }
@@ -42,10 +55,16 @@
   function validate() {
     if (allowed()) return true;
     if (!notice) error.textContent = 'Espera a que cargue el aviso o pulsa Actualizar aviso para volver a intentarlo.';
-    else if (signer.value.trim().length < 2) { error.textContent = 'Escribe el nombre de quien manifiesta la autorización.'; signer.focus(); }
+    else if (signer.value.trim().length < 2) { error.textContent = 'Escribe el nombre completo del usuario o titular.'; signer.focus(); }
+    else if (idNumber.value.trim().length < 4) { error.textContent = 'Escribe el número de cédula del usuario o titular.'; idNumber.focus(); }
+    else if (!email.value.trim() || !email.validity.valid) { error.textContent = 'Escribe un correo electrónico válido.'; email.focus(); }
+    else if (phone.value.trim().length < 7) { error.textContent = 'Escribe el teléfono del usuario o titular.'; phone.focus(); }
+    else if (city.value.trim().length < 2) { error.textContent = 'Escribe la ciudad donde se manifiesta la autorización.'; city.focus(); }
+    else if (!authorizationDate.value) { error.textContent = 'Selecciona la fecha de autorización.'; authorizationDate.focus(); }
     else if (!['titular', 'representante'].includes(role.value)) { error.textContent = 'Indica si autoriza el titular o una persona legitimada para representarlo.'; role.focus(); }
     else if (role.value === 'representante' && basis.value.trim().length < 10) { error.textContent = 'Describe el soporte o fundamento de la representación. El parentesco por sí solo no la acredita.'; basis.focus(); }
-    else { error.textContent = 'La persona debe manifestar la autorización de datos personales y la declaración de veracidad para continuar. Los datos de salud siguen siendo opcionales.'; personal.focus(); }
+    else if (sensitiveDecision() === null) { error.textContent = 'Indica expresamente si la persona autoriza o no el tratamiento de datos sensibles.'; sensitiveYes.focus(); }
+    else { error.textContent = 'La persona debe manifestar la autorización de datos personales y la declaración de veracidad para continuar.'; personal.focus(); }
     return false;
   }
 
@@ -74,11 +93,17 @@
     if (!notice) { pendingDraft = data; return; }
     const current = data?.version === notice.version && data?.noticeHash === notice.hash;
     signer.value = typeof data?.signerName === 'string' ? data.signerName : '';
+    idNumber.value = typeof data?.idNumber === 'string' ? data.idNumber : '';
+    email.value = typeof data?.email === 'string' ? data.email : '';
+    phone.value = typeof data?.phone === 'string' ? data.phone : '';
+    city.value = typeof data?.city === 'string' ? data.city : '';
+    authorizationDate.value = typeof data?.authorizationDate === 'string' ? data.authorizationDate : new Date().toLocaleDateString('en-CA');
     role.value = ['titular', 'representante'].includes(data?.signerRole) ? data.signerRole : '';
     basis.value = typeof data?.representativeBasis === 'string' ? data.representativeBasis : '';
     personal.checked = current && data.personalData === true;
     truth.checked = current && data.truthfulness === true;
-    sensitive.checked = current && data.sensitiveData === true;
+    sensitiveYes.checked = current && data.sensitiveData === true;
+    sensitiveNo.checked = current && data.sensitiveData === false;
     sync();
   }
 
@@ -106,8 +131,9 @@
   }
 
   function reset() {
-    personal.checked = truth.checked = sensitive.checked = false;
-    signer.value = basis.value = '';
+    personal.checked = truth.checked = sensitiveYes.checked = sensitiveNo.checked = false;
+    signer.value = idNumber.value = email.value = phone.value = city.value = basis.value = '';
+    authorizationDate.value = new Date().toLocaleDateString('en-CA');
     role.value = '';
     pendingDraft = null;
     sync();
@@ -120,5 +146,6 @@
   document.addEventListener('cbc:logout', () => { requestId++; notice = null; reset(); });
   form.querySelectorAll('[data-edit-privacy]').forEach((button) => button.addEventListener('click', () => document.dispatchEvent(new Event('cbc:edit-authorization'))));
   window.CBC_PRIVACY = { allowed, validate, serialize, restore, reset, sync, sensitiveFields };
+  authorizationDate.value = new Date().toLocaleDateString('en-CA');
   sync();
 })();
