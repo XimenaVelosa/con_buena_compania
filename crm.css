@@ -48,8 +48,9 @@
 .privacy-notice-body section{margin:0 0 18px}
 .privacy-notice-body h3{font-size:15px;margin:0 0 7px;color:#7d2b8b}
 .privacy-notice-body p{margin:0;font-size:14px;line-height:1.75;color:#344766}
-.privacy-purpose-list{margin:0;padding-left:24px;color:#344766;font-size:14px;line-height:1.7}
-.privacy-purpose-list li{padding-left:5px;margin-bottom:7px}
+.privacy-purpose-list{margin:0;padding:0;list-style:none;color:#344766;font-size:14px;line-height:1.7}
+.privacy-purpose-list li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:8px;margin-bottom:7px}
+.privacy-purpose-list li::before{content:counter(list-item,lower-alpha) ".";font-weight:600;text-align:right}
 .privacy-purpose-list li:last-child{margin-bottom:0}
 .privacy-meta,.privacy-hint{font-size:12px;line-height:1.6;color:#61718a;margin:18px 0}
 .privacy-meta a{display:block;color:#7d2b8b;margin-top:6px}
