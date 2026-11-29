@@ -64,6 +64,17 @@
   window.addEventListener('resize', updateSlider);
   updateSlider();
 
+  const howSection = document.querySelector('#como-funciona');
+  if (howSection && !reducedMotion.matches && 'IntersectionObserver' in window) {
+    howSection.classList.add('steps-animate-ready');
+    const stepsObserver = new IntersectionObserver((entries, observer) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      howSection.classList.add('steps-visible');
+      observer.disconnect();
+    }, { threshold: 0.25 });
+    stepsObserver.observe(howSection);
+  }
+
   const commonExclusion = 'El acompañante no puede conducir vehículos.';
   const transportExclusion = 'Prestar transporte o conducir vehículos para trasladar a la persona o sus artículos. Si se necesita transporte de un tercero, el cliente asume el costo del traslado.';
   const activitiesWithOutings = new Set([

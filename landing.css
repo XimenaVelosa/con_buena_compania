@@ -81,6 +81,11 @@ h2{margin:0 0 18px;font-size:clamp(32px,7.8vw,47px);line-height:1.14;letter-spac
 .how-section{padding-bottom:clamp(42px,5vw,68px);background:#f3f8f7}
 .steps-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:34px}
 .step{padding-top:22px;border-top:1px solid #d8e0dd}
+.how-section.steps-animate-ready .step{opacity:0;transform:translateY(20px);transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1)}
+.how-section.steps-animate-ready.steps-visible .step{opacity:1;transform:translateY(0)}
+.how-section.steps-animate-ready.steps-visible .step:nth-child(1){transition-delay:.06s}
+.how-section.steps-animate-ready.steps-visible .step:nth-child(2){transition-delay:.2s}
+.how-section.steps-animate-ready.steps-visible .step:nth-child(3){transition-delay:.34s}
 .step-number{display:block;margin-bottom:16px;color:#078f89;font-size:11px;font-weight:900;letter-spacing:1.6px}
 .step h3{margin:0 0 10px;font-size:22px;line-height:1.35;letter-spacing:-.4px}
 .step p{margin:0;color:var(--muted);font-size:15px;line-height:1.8}
