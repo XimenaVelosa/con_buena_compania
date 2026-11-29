@@ -140,7 +140,15 @@ h2{margin:0 0 18px;font-size:clamp(32px,7.8vw,47px);line-height:1.14;letter-spac
 .request-fields input:disabled{background:#f2f4f6}
 .request-days{margin:18px 0}
 .request-days legend{margin-bottom:8px;font-weight:800}
-#request-days{display:flex;flex-wrap:wrap;gap:6px 16px}
+.request-availability-heading{margin:24px 0 12px}
+.request-availability-heading h3{margin:0 0 4px;font-size:17px}
+.request-availability-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+#request-availability{display:grid;gap:14px}
+.request-availability-card{padding:16px;border:1px solid var(--border);border-radius:12px;background:#f8faf9}
+.request-availability-card>h4{margin:0 0 13px;font-size:15px;line-height:1.45}
+.request-availability-card>.request-fields{margin-bottom:12px}
+.request-availability-card .request-days{margin:0}
+.request-day-options{display:flex;flex-wrap:wrap;gap:6px 16px}
 .request-days label{align-items:center;min-height:32px;font-size:14px;cursor:pointer}
 .request-days input[type=checkbox]{appearance:none;display:grid;place-items:center;margin:0;border:1.5px solid var(--muted);border-radius:50%;background:#fff;cursor:pointer}
 .request-days input[type=checkbox]:checked{border-color:var(--purple);background:var(--purple);color:#fff}

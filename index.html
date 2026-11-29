@@ -12,11 +12,11 @@
     <meta property="og:image" content="https://con-buena-compania.vercel.app/images/companionship-hero-student.jpg" />
     <title>Con Buena Compañía | Acompañamiento que da independencia</title>
     <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/landing.css?v=20261129-5" />
+    <link rel="stylesheet" href="/landing.css?v=20261129-6" />
     <script src="/config.js" defer></script>
     <script src="/landing-videos.js" defer></script>
     <script src="/landing.js?v=20261129-7" defer></script>
-    <script src="/service-request.js?v=20261120-4" defer></script>
+    <script src="/service-request.js?v=20261129-5" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#contenido">Ir al contenido</a>
@@ -109,12 +109,9 @@
               <label>Celular alternativo (opcional) <input name="alternatePhone" type="tel" maxlength="24" /></label>
               <label>Departamento <input name="department" list="request-departments" placeholder="Escribe para buscar" autocomplete="off" required /><datalist id="request-departments"></datalist></label>
               <label>Ciudad o municipio de residencia <input name="municipality" list="request-municipalities" placeholder="Escribe para buscar" autocomplete="off" required /><datalist id="request-municipalities"></datalist></label>
-              <label>Horas al día <input name="hoursPerDay" type="number" inputmode="decimal" min="0.25" max="24" step="0.25" required /></label>
             </div>
-            <fieldset class="request-days">
-              <legend>¿Qué días te quedan más cómodos?</legend>
-              <div id="request-days"></div>
-            </fieldset>
+            <div class="request-availability-heading"><h3>Disponibilidad por actividad</h3><p>Indica los días y cuántas horas al día necesitas para cada actividad.</p></div>
+            <div id="request-availability"></div>
             <label class="request-consent"><input name="authorized" type="checkbox" required /><span id="request-notice"></span></label>
             <a id="request-policy" class="request-policy" hidden>Consultar política de tratamiento de datos</a>
             <p id="request-submit-error" class="request-error" role="alert"></p>

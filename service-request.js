@@ -20,7 +20,7 @@
     alternatePhone: 'Revisa el celular alternativo o deja ese campo vacío.',
     department: 'Selecciona un departamento de la lista.',
     municipality: 'Selecciona una ciudad o municipio del departamento indicado.',
-    hoursPerDay: 'Indica entre un cuarto de hora y 24 horas, en intervalos de 15 minutos.',
+    availabilityHours: 'Indica entre un cuarto de hora y 24 horas para cada actividad, en intervalos de 15 minutos.',
     days: 'Selecciona al menos un día.',
     activities: 'Vuelve al primer paso y revisa las actividades seleccionadas.',
     authorized: 'Marca la autorización para poder enviar tu solicitud.',
@@ -87,7 +87,6 @@
         return fieldset;
       });
       $('#request-groups').replaceChildren(...groups);
-      $('#request-days').replaceChildren(...result.days.map((day) => checkbox('days', day, day)));
       $('#request-scope').textContent = result.scope;
       $('#request-notice').textContent = result.notice.text;
       $('#request-policy').hidden = !result.notice.policyUrl;
@@ -133,6 +132,65 @@
     return [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
   }
 
+  function selectedActivityInputs() {
+    return [...activityStep.querySelectorAll('input[name="activities"]:checked')];
+  }
+
+  function renderActivityAvailability() {
+    const previous = new Map([...$('#request-availability').querySelectorAll('.request-availability-card')].map((card) => [
+      card.dataset.activityId,
+      {
+        hoursPerDay: card.querySelector('input[type="number"]').value,
+        days: [...card.querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value),
+      },
+    ]));
+    const cards = selectedActivityInputs().map((activity) => {
+      const card = element('section');
+      card.className = 'request-availability-card';
+      card.dataset.activityId = activity.value;
+      card.append(element('h4', activity.labels[0].textContent));
+
+      const fields = element('div');
+      fields.className = 'request-fields';
+      const hoursLabel = element('label', 'Horas al día');
+      const hours = element('input');
+      hours.type = 'number';
+      hours.name = 'availabilityHours';
+      hours.inputMode = 'decimal';
+      hours.min = '0.25';
+      hours.max = '24';
+      hours.step = '0.25';
+      hours.required = true;
+      hours.value = previous.get(activity.value)?.hoursPerDay || '';
+      hoursLabel.append(hours);
+      fields.append(hoursLabel);
+
+      const daysFieldset = element('fieldset');
+      daysFieldset.className = 'request-days';
+      daysFieldset.append(element('legend', 'Días para esta actividad'));
+      const dayOptions = element('div');
+      dayOptions.className = 'request-day-options';
+      const selectedDays = previous.get(activity.value)?.days || [];
+      dayOptions.append(...options.days.map((day) => {
+        const option = checkbox(`availabilityDays-${activity.value}`, day, day);
+        option.firstElementChild.checked = selectedDays.includes(day);
+        return option;
+      }));
+      daysFieldset.append(dayOptions);
+      card.append(fields, daysFieldset);
+      return card;
+    });
+    $('#request-availability').replaceChildren(...cards);
+  }
+
+  function activityAvailability() {
+    return [...$('#request-availability').querySelectorAll('.request-availability-card')].map((card) => ({
+      activityId: card.dataset.activityId,
+      hoursPerDay: Number(card.querySelector('input[type="number"]').value),
+      days: [...card.querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value),
+    }));
+  }
+
   function updateActivitySelection() {
     const selected = activityStep.querySelectorAll('input[name="activities"]:checked');
     continueSelected.hidden = selected.length === 0;
@@ -163,6 +221,7 @@
   function resetRequest() {
     $('#request-success').hidden = true;
     form.reset();
+    $('#request-availability').replaceChildren();
     syncLocations();
     updateActivitySelection();
     showStep(false);
@@ -203,6 +262,7 @@
       return;
     }
     activityError.textContent = '';
+    renderActivityAvailability();
     showStep(true);
   }
   $('#request-groups').addEventListener('change', updateActivitySelection);
@@ -245,7 +305,7 @@
     const data = new FormData(form);
     const fullName = String(data.get('fullName')).trim();
     form.elements.namedItem('fullName').setCustomValidity(fullName.length >= 2 ? '' : fieldErrors.fullName);
-    const days = checked('days');
+    const availability = activityAvailability();
     const contact = {};
     for (const name of ['phone', 'alternatePhone']) {
       const value = String(data.get(name)).trim().replace(/[\s().-]/g, '');
@@ -264,16 +324,21 @@
       municipality.focus();
       return;
     }
-    if (!days.length) {
-      submitError.textContent = fieldErrors.days;
-      $('#request-days input').focus();
+    const missingDays = availability.find((entry) => !entry.days.length);
+    if (missingDays) {
+      const card = $(`#request-availability [data-activity-id="${missingDays.activityId}"]`);
+      submitError.textContent = 'Selecciona al menos un día para cada actividad.';
+      card.querySelector('input[type="checkbox"]').focus();
       return;
     }
 
+    const days = [...new Set(availability.flatMap((entry) => entry.days))];
+    const hoursPerDay = Math.max(...availability.map((entry) => entry.hoursPerDay));
     const payload = {
       fullName, email: String(data.get('email')).trim(),
-      ...contact, departmentCode, municipalityCode, hoursPerDay: Number(data.get('hoursPerDay')),
-      days, activities: checked('activities'), authorized: data.has('authorized'), noticeVersion: options.notice.version,
+      ...contact, departmentCode, municipalityCode, hoursPerDay, days,
+      activities: checked('activities'), activityAvailability: availability,
+      authorized: data.has('authorized'), noticeVersion: options.notice.version,
     };
     const serialized = JSON.stringify(payload);
     if (lastSubmission?.serialized !== serialized) lastSubmission = { serialized, id: crypto.randomUUID() };

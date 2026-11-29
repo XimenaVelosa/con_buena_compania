@@ -126,10 +126,11 @@
       ['Correo electrónico', record.email],
       ['Celular', record.phone],
       ['Celular alternativo', record.alternatePhone || 'Sin registrar'],
-      ['Horas al día', record.hoursPerDay],
-      ['Días preferidos', record.days.join(', ')],
     ];
-    return `<details class="request-record"><summary><strong>${escape(record.fullName)}</strong><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades solicitadas</h3><ul>${record.activities.map((activity) => `<li>${escape(activity)}</li>`).join('')}</ul></div></details>`;
+    const availability = Array.isArray(record.activityAvailability) && record.activityAvailability.length
+      ? record.activityAvailability.map((activity) => `<li><strong>${escape(activity.title)}</strong> — ${escape(activity.days.join(', '))} · ${escape(activity.hoursPerDay)} horas al día</li>`).join('')
+      : record.activities.map((activity) => `<li>${escape(activity)} — ${escape(record.days.join(', '))} · ${escape(record.hoursPerDay)} horas al día</li>`).join('');
+    return `<details class="request-record"><summary><strong>${escape(record.fullName)}</strong><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
   }
 
   async function loadRequests(page = 1) {
