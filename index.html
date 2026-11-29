@@ -12,11 +12,11 @@
     <meta property="og:image" content="https://con-buena-compania.vercel.app/images/companionship-hero-student.jpg" />
     <title>Con Buena Compañía | Acompañamiento que da independencia</title>
     <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/landing.css?v=20261129-6" />
+    <link rel="stylesheet" href="/landing.css?v=20261129-7" />
     <script src="/config.js" defer></script>
     <script src="/landing-videos.js" defer></script>
     <script src="/landing.js?v=20261129-7" defer></script>
-    <script src="/service-request.js?v=20261129-5" defer></script>
+    <script src="/service-request.js?v=20261129-6" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#contenido">Ir al contenido</a>
@@ -91,17 +91,8 @@
         <p id="request-loading" role="status" hidden></p>
         <button id="request-retry" class="button" type="button" hidden>Reintentar</button>
         <form id="request-form" novalidate hidden>
-          <fieldset id="request-activities" class="request-step">
-            <legend tabindex="-1">Elige las actividades</legend>
-            <p id="request-activity-intro" aria-live="polite">Selecciona todas las actividades de acompañamiento que te interesan.</p>
-            <button id="request-continue-selected" class="button request-continue-selected" type="button" hidden>Continuar con la selección</button>
-            <div id="request-groups"></div>
-            <p id="request-scope" class="request-note"></p>
-            <p id="request-activity-error" class="request-error" role="alert"></p>
-            <button id="request-next" class="button" type="button">Continuar</button>
-          </fieldset>
-          <fieldset id="request-details" class="request-step" hidden disabled>
-            <legend tabindex="-1">2 de 2 · Tus datos y disponibilidad</legend>
+          <fieldset id="request-details" class="request-step">
+            <legend tabindex="-1">Cuéntanos sobre ti</legend>
             <div class="request-fields">
               <label>Nombre completo <input name="fullName" autocomplete="name" minlength="2" maxlength="120" required /></label>
               <label>Correo electrónico <input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
@@ -110,13 +101,20 @@
               <label>Departamento <input name="department" list="request-departments" placeholder="Escribe para buscar" autocomplete="off" required /><datalist id="request-departments"></datalist></label>
               <label>Ciudad o municipio de residencia <input name="municipality" list="request-municipalities" placeholder="Escribe para buscar" autocomplete="off" required /><datalist id="request-municipalities"></datalist></label>
             </div>
-            <div class="request-availability-heading"><h3>Disponibilidad por actividad</h3><p>Indica los días y cuántas horas al día necesitas para cada actividad.</p></div>
-            <div id="request-availability"></div>
             <label class="request-consent"><input name="authorized" type="checkbox" required /><span id="request-notice"></span></label>
             <a id="request-policy" class="request-policy" hidden>Consultar política de tratamiento de datos</a>
+            <p id="request-details-error" class="request-error" role="alert"></p>
+            <button id="request-next" class="button" type="button">Continuar</button>
+          </fieldset>
+          <fieldset id="request-activities" class="request-step" hidden>
+            <legend tabindex="-1">Elige las actividades y su disponibilidad</legend>
+            <p id="request-activity-intro" aria-live="polite">Selecciona las actividades que te interesan. En cada una podrás elegir los días y la duración.</p>
+            <div id="request-groups"></div>
+            <p id="request-scope" class="request-note"></p>
+            <p id="request-activity-error" class="request-error" role="alert"></p>
             <p id="request-submit-error" class="request-error" role="alert"></p>
             <div class="request-actions">
-              <button id="request-back" class="text-link" type="button">Volver a las actividades</button>
+              <button id="request-back" class="text-link" type="button">Volver a tus datos</button>
               <button id="request-send" class="button" type="submit">Enviar solicitud</button>
             </div>
           </fieldset>

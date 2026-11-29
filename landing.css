@@ -120,9 +120,8 @@ h2{margin:0 0 18px;font-size:clamp(32px,7.8vw,47px);line-height:1.14;letter-spac
 .dialog-close{position:sticky;float:right;top:12px;right:12px;z-index:2;display:grid;place-items:center;width:44px;height:44px;margin:12px 12px -56px 0;border:1px solid #ffffffc0;border-radius:50%;background:#fffffff5;color:var(--navy);font-size:27px;line-height:1}
 .request-dialog{max-width:720px}
 .request-dialog h2{padding-right:44px}
-.request-step,.request-group,.request-days{min-width:0;margin:0;padding:0;border:0}
+.request-step,.request-group,.request-days,.request-hours{min-width:0;margin:0;padding:0;border:0}
 .request-step>legend{margin-bottom:8px;font-size:18px;font-weight:900}
-.request-continue-selected{margin-bottom:16px}
 .request-group{margin:0 0 18px;padding:0 14px 4px;border:1px solid var(--border);border-radius:12px}
 .request-group>legend{padding:0 6px;font-weight:900}
 .request-group>div{padding:12px 0}
@@ -134,20 +133,23 @@ h2{margin:0 0 18px;font-size:clamp(32px,7.8vw,47px);line-height:1.14;letter-spac
 .request-group summary{color:var(--purple);font-weight:800;cursor:pointer}
 .request-group ul{margin:6px 0;padding-left:19px}
 .request-note,.request-consent{color:var(--muted);font-size:13px;line-height:1.55}
+.request-consent{margin-top:18px}
 .request-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 18px}
 .request-fields label{display:grid;gap:5px;font-size:14px;font-weight:800}
 .request-fields input{width:100%;min-height:44px;padding:8px 10px;border:1px solid #a5b2bf;border-radius:8px;background:white;color:var(--navy);font-size:16px}
 .request-fields input:disabled{background:#f2f4f6}
 .request-days{margin:18px 0}
 .request-days legend{margin-bottom:8px;font-weight:800}
-.request-availability-heading{margin:24px 0 12px}
-.request-availability-heading h3{margin:0 0 4px;font-size:17px}
-.request-availability-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
-#request-availability{display:grid;gap:14px}
-.request-availability-card{padding:16px;border:1px solid var(--border);border-radius:12px;background:#f8faf9}
-.request-availability-card>h4{margin:0 0 13px;font-size:15px;line-height:1.45}
-.request-availability-card>.request-fields{margin-bottom:12px}
+.request-availability-card{margin:14px 0 4px 27px;padding:14px;border:1px solid #d9d3e1;border-radius:10px;background:#faf7fb}
 .request-availability-card .request-days{margin:0}
+.request-hours{margin:0 0 12px}
+.request-hours legend,.request-days legend{margin-bottom:8px;font-size:13px;font-weight:800}
+.request-hour-options{display:flex;flex-wrap:wrap;gap:8px}
+.request-hour-options label{display:block;cursor:pointer}
+.request-hour-options input{position:absolute;opacity:0;pointer-events:none}
+.request-hour-options span{display:block;min-width:82px;padding:9px 13px;border:1px solid #a99ab3;border-radius:999px;background:#fff;color:var(--navy);font-size:13px;text-align:center;transition:background-color .2s ease,border-color .2s ease,color .2s ease}
+.request-hour-options input:checked+span{border-color:var(--purple);background:var(--purple);color:#fff}
+.request-hour-options input:focus-visible+span{outline:2px solid var(--navy);outline-offset:2px}
 .request-day-options{display:flex;flex-wrap:wrap;gap:6px 16px}
 .request-days label{align-items:center;min-height:32px;font-size:14px;cursor:pointer}
 .request-days input[type=checkbox]{appearance:none;display:grid;place-items:center;margin:0;border:1.5px solid var(--muted);border-radius:50%;background:#fff;cursor:pointer}

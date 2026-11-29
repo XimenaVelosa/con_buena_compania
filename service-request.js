@@ -8,7 +8,7 @@
   const detailsStep = $('#request-details');
   const activityIntro = $('#request-activity-intro');
   const activityError = $('#request-activity-error');
-  const continueSelected = $('#request-continue-selected');
+  const detailsError = $('#request-details-error');
   const submitError = $('#request-submit-error');
   const department = form.elements.namedItem('department');
   const municipality = form.elements.namedItem('municipality');
@@ -20,7 +20,7 @@
     alternatePhone: 'Revisa el celular alternativo o deja ese campo vacío.',
     department: 'Selecciona un departamento de la lista.',
     municipality: 'Selecciona una ciudad o municipio del departamento indicado.',
-    availabilityHours: 'Indica entre un cuarto de hora y 24 horas para cada actividad, en intervalos de 15 minutos.',
+    availabilityHours: 'Selecciona 2, 4 u 8 horas para cada actividad.',
     days: 'Selecciona al menos un día.',
     activities: 'Vuelve al primer paso y revisa las actividades seleccionadas.',
     authorized: 'Marca la autorización para poder enviar tu solicitud.',
@@ -73,6 +73,7 @@
         fieldset.append(element('legend', group.title));
         for (const activity of group.activities) {
           const item = element('div');
+          item.dataset.activityId = activity.id;
           const label = checkbox('activities', activity.id, activity.title);
           const description = element('p', activity.description);
           description.id = `request-description-${activity.id}`;
@@ -119,11 +120,10 @@
     return cityCode;
   }
 
-  function showStep(showDetails) {
+  function showStep(step) {
+    const showDetails = step === 'details';
     activityStep.hidden = showDetails;
     detailsStep.hidden = !showDetails;
-    activityStep.disabled = showDetails;
-    detailsStep.disabled = !showDetails;
     dialog.scrollTop = 0;
     (showDetails ? detailsStep : activityStep).querySelector('legend').focus();
   }
@@ -137,33 +137,36 @@
   }
 
   function renderActivityAvailability() {
-    const previous = new Map([...$('#request-availability').querySelectorAll('.request-availability-card')].map((card) => [
+    const previous = new Map([...$('#request-groups').querySelectorAll('.request-availability-card')].map((card) => [
       card.dataset.activityId,
       {
-        hoursPerDay: card.querySelector('input[type="number"]').value,
+        hoursPerDay: card.querySelector('input[name^="availabilityHours-"]:checked')?.value || '',
         days: [...card.querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value),
       },
     ]));
-    const cards = selectedActivityInputs().map((activity) => {
+    $('#request-groups').querySelectorAll('.request-availability-card').forEach((card) => card.remove());
+    selectedActivityInputs().forEach((activity) => {
       const card = element('section');
-      card.className = 'request-availability-card';
+      card.className = 'request-availability-card request-activity-schedule';
       card.dataset.activityId = activity.value;
-      card.append(element('h4', activity.labels[0].textContent));
 
-      const fields = element('div');
-      fields.className = 'request-fields';
-      const hoursLabel = element('label', 'Horas al día');
-      const hours = element('input');
-      hours.type = 'number';
-      hours.name = 'availabilityHours';
-      hours.inputMode = 'decimal';
-      hours.min = '0.25';
-      hours.max = '24';
-      hours.step = '0.25';
-      hours.required = true;
-      hours.value = previous.get(activity.value)?.hoursPerDay || '';
-      hoursLabel.append(hours);
-      fields.append(hoursLabel);
+      const hoursFieldset = element('fieldset');
+      hoursFieldset.className = 'request-hours';
+      hoursFieldset.append(element('legend', '¿Cuántas horas al día?'));
+      const hourOptions = element('div');
+      hourOptions.className = 'request-hour-options';
+      for (const hours of [2, 4, 8]) {
+        const label = element('label');
+        const input = element('input');
+        input.type = 'radio';
+        input.name = `availabilityHours-${activity.value}`;
+        input.value = String(hours);
+        input.required = true;
+        input.checked = previous.get(activity.value)?.hoursPerDay === String(hours);
+        label.append(input, element('span', `${hours} horas`));
+        hourOptions.append(label);
+      }
+      hoursFieldset.append(hourOptions);
 
       const daysFieldset = element('fieldset');
       daysFieldset.className = 'request-days';
@@ -177,32 +180,32 @@
         return option;
       }));
       daysFieldset.append(dayOptions);
-      card.append(fields, daysFieldset);
-      return card;
+      card.append(hoursFieldset, daysFieldset);
+      activity.closest('[data-activity-id]').append(card);
     });
-    $('#request-availability').replaceChildren(...cards);
   }
 
   function activityAvailability() {
-    return [...$('#request-availability').querySelectorAll('.request-availability-card')].map((card) => ({
+    return [...$('#request-groups').querySelectorAll('.request-availability-card')].map((card) => ({
       activityId: card.dataset.activityId,
-      hoursPerDay: Number(card.querySelector('input[type="number"]').value),
+      hoursPerDay: Number(card.querySelector('input[name^="availabilityHours-"]:checked')?.value),
       days: [...card.querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value),
     }));
   }
 
   function updateActivitySelection() {
     const selected = activityStep.querySelectorAll('input[name="activities"]:checked');
-    continueSelected.hidden = selected.length === 0;
     if (selected.length === 0) {
       activityIntro.textContent = 'Selecciona todas las actividades de acompañamiento que te interesan.';
+      renderActivityAvailability();
       return;
     }
     activityError.textContent = '';
     const description = selected.length === 1
       ? `«${selected[0].labels[0].textContent}» está seleccionada.`
       : `Tienes ${selected.length} actividades seleccionadas.`;
-    activityIntro.textContent = `${description} Puedes agregar otras antes de continuar.`;
+    activityIntro.textContent = `${description} Indica sus días y duración antes de enviar.`;
+    renderActivityAvailability();
   }
 
   function applyPendingActivity() {
@@ -221,10 +224,10 @@
   function resetRequest() {
     $('#request-success').hidden = true;
     form.reset();
-    $('#request-availability').replaceChildren();
+    $('#request-groups').querySelectorAll('.request-availability-card').forEach((card) => card.remove());
     syncLocations();
     updateActivitySelection();
-    showStep(false);
+    showStep('details');
     form.hidden = false;
     lastSubmission = undefined;
   }
@@ -238,7 +241,7 @@
     $('#request-title').focus();
     if (activityId) {
       pendingActivity = activityId;
-      showStep(false);
+      showStep('details');
       if (options) applyPendingActivity();
     }
     loadOptions();
@@ -257,18 +260,32 @@
     (returnFocus.isConnected ? returnFocus : opener).focus();
   });
   function continueRequest() {
-    if (!checked('activities').length) {
-      activityError.textContent = 'Selecciona al menos una actividad para continuar.';
+    detailsError.textContent = '';
+    const municipalityCode = syncLocations();
+    const fullName = String(form.elements.namedItem('fullName').value).trim();
+    form.elements.namedItem('fullName').setCustomValidity(fullName.length >= 2 ? '' : fieldErrors.fullName);
+    for (const name of ['phone', 'alternatePhone']) {
+      const input = form.elements.namedItem(name);
+      const value = input.value.trim().replace(/[\s().-]/g, '');
+      input.setCustomValidity((name === 'alternatePhone' && !value) || /^\+?\d{7,15}$/.test(value) ? '' : fieldErrors[name]);
+    }
+    if (!detailsStep.reportValidity()) {
+      const invalidField = detailsStep.querySelector('input:invalid');
+      detailsError.textContent = fieldErrors[invalidField?.name] || 'Revisa los campos obligatorios.';
       return;
     }
-    activityError.textContent = '';
-    renderActivityAvailability();
-    showStep(true);
+    if (!municipalityCode) {
+      detailsError.textContent = fieldErrors.municipality;
+      municipality.focus();
+      return;
+    }
+    showStep('activities');
   }
-  $('#request-groups').addEventListener('change', updateActivitySelection);
+  $('#request-groups').addEventListener('change', (event) => {
+    if (event.target.name === 'activities') updateActivitySelection();
+  });
   $('#request-next').addEventListener('click', continueRequest);
-  continueSelected.addEventListener('click', continueRequest);
-  $('#request-back').addEventListener('click', () => showStep(false));
+  $('#request-back').addEventListener('click', () => showStep('details'));
   for (const field of [department, municipality]) {
     field.addEventListener('input', syncLocations);
     field.addEventListener('change', syncLocations);
@@ -299,13 +316,25 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (submit.disabled || detailsStep.hidden) return;
+    if (submit.disabled || activityStep.hidden) return;
     submitError.textContent = '';
     const municipalityCode = syncLocations();
     const data = new FormData(form);
     const fullName = String(data.get('fullName')).trim();
     form.elements.namedItem('fullName').setCustomValidity(fullName.length >= 2 ? '' : fieldErrors.fullName);
     const availability = activityAvailability();
+    if (!availability.length) {
+      activityError.textContent = 'Selecciona al menos una actividad para continuar.';
+      activityStep.querySelector('input[name="activities"]').focus();
+      return;
+    }
+    const missingHours = availability.find((entry) => ![2, 4, 8].includes(entry.hoursPerDay));
+    if (missingHours) {
+      const card = $(`#request-groups [data-activity-id="${missingHours.activityId}"] .request-availability-card`);
+      submitError.textContent = fieldErrors.availabilityHours;
+      card.querySelector('input[type="radio"]').focus();
+      return;
+    }
     const contact = {};
     for (const name of ['phone', 'alternatePhone']) {
       const value = String(data.get(name)).trim().replace(/[\s().-]/g, '');
@@ -315,7 +344,7 @@
       if (value || required) contact[name] = value;
     }
     if (!form.reportValidity()) {
-      const invalidField = detailsStep.querySelector('input:invalid');
+      const invalidField = form.querySelector('input:invalid');
       submitError.textContent = fieldErrors[invalidField?.name] || 'Revisa los campos obligatorios.';
       return;
     }
@@ -326,7 +355,7 @@
     }
     const missingDays = availability.find((entry) => !entry.days.length);
     if (missingDays) {
-      const card = $(`#request-availability [data-activity-id="${missingDays.activityId}"]`);
+      const card = $(`#request-groups [data-activity-id="${missingDays.activityId}"] .request-availability-card`);
       submitError.textContent = 'Selecciona al menos un día para cada actividad.';
       card.querySelector('input[type="checkbox"]').focus();
       return;
