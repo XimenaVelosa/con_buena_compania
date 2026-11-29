@@ -195,7 +195,7 @@ function collectFormData() {
 function setStep(step) {
   if (step > 1 && !window.CBC_PRIVACY.allowed()) step = 1;
   if (step === 2) prefillResidenceAddress();
-  if (step === 5) window.CBC_ACTIVITIES.sync();
+  if (step === 6) window.CBC_ACTIVITIES.sync();
   if (step === 9) window.CBC_EMERGENCY.sync();
   window.CBC_PRIVACY.sync();
   currentStep = step;
@@ -233,8 +233,8 @@ function restoreDraft() {
 }
 function validateCurrentStep() {
   if (currentStep === 1) return window.CBC_PRIVACY.validate();
-  if (currentStep === 5) return window.CBC_ACTIVITIES.validate();
-  if (currentStep === 7) return window.CBC_EMERGENCY.validate();
+  if (currentStep === 6) return window.CBC_ACTIVITIES.validate();
+  if (currentStep === 9) return window.CBC_EMERGENCY.validate();
   if (currentStep !== 2) return true;
   const fullName = form.elements.fullName.value.trim();
   if (!fullName) { errorMessage.textContent = 'Escribe el nombre completo de la persona usuaria para continuar.'; form.elements.fullName.focus(); return false; }
@@ -248,7 +248,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault(); if (!validateCurrentStep()) return;
   if (!window.CBC_PRIVACY.allowed()) { setStep(1); window.CBC_PRIVACY.validate(); return; }
   if (!form.elements.fullName.value.trim()) { setStep(2); form.elements.fullName.focus(); return; }
-  if (!window.CBC_ACTIVITIES.validate()) { setStep(5); window.CBC_ACTIVITIES.validate(); return; }
+  if (!window.CBC_ACTIVITIES.validate()) { setStep(6); window.CBC_ACTIVITIES.validate(); return; }
   saveButton.disabled = true; saveButton.textContent = 'Guardando…';
   try {
     await window.CBC_CRM.api('/clients', { method: 'POST', body: JSON.stringify(collectFormData()) });
