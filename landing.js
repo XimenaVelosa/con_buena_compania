@@ -65,7 +65,7 @@
   updateSlider();
 
   const commonExclusion = 'El acompañante no puede conducir vehículos ni realizar oficios domésticos, como lavar platos, cocinar, limpiar, lavar o planchar ropa. Estas tareas no se pueden acordar como adicionales.';
-  const medicalCommonExclusion = 'El acompañante no puede conducir vehículos.';
+  const drivingOnlyExclusion = 'El acompañante no puede conducir vehículos.';
   const transportExclusion = 'Prestar transporte o conducir vehículos para trasladar a la persona o sus artículos. Si se necesita transporte de un tercero, el cliente asume el costo del traslado.';
   const activitiesWithOutings = new Set([
     'medical-appointments', 'shopping-support', 'personal-errands', 'pharmacy-pickup',
@@ -78,7 +78,7 @@
     },
     'shopping-support': {
       description: 'Acompañamiento a supermercado o tienda, apoyo para ubicar artículos, transportar productos y regresar al domicilio. El USUARIO decide qué compra y realiza los pagos.',
-      exclusions: ['Decidir las compras o manejar dinero, tarjetas o claves sin autorización del USUARIO.', 'Cargar objetos que superen las condiciones seguras acordadas para el acompañamiento.', transportExclusion],
+      exclusions: ['Decidir las compras o manejar dinero, tarjetas o claves sin autorización del USUARIO.', 'Cargar objetos que superen las condiciones seguras acordadas para el acompañamiento.'],
     },
     'personal-errands': {
       description: 'Acompañamiento durante desplazamientos, turnos, orientación y organización de documentos, respetando la privacidad, la autonomía y las decisiones financieras o jurídicas del USUARIO.',
@@ -170,7 +170,7 @@
     const exclusions = document.querySelector('#service-dialog-exclusions');
     const items = [...service.exclusions];
     if (activitiesWithOutings.has(link.dataset.service) && link.dataset.service !== 'medical-appointments') items.push(transportExclusion);
-    if (link.dataset.service === 'medical-appointments') items.push(medicalCommonExclusion);
+    if (link.dataset.service === 'medical-appointments' || link.dataset.service === 'shopping-support') items.push(drivingOnlyExclusion);
     else if (link.dataset.service !== 'family-album') items.push(commonExclusion);
     exclusions.replaceChildren(...items.map((text) => { const item = document.createElement('li'); item.textContent = text; return item; }));
     document.body.classList.add('dialog-open');
