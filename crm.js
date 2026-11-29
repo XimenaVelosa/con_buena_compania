@@ -101,7 +101,7 @@
     const visitQuery = plain($('#visit-search').value.trim());
     const visits = records.filter((record) => plain([record.fullName, record.visitLocation, record.visitAgentName].join(' ')).includes(visitQuery));
     const pending = scheduledVisits.filter((record) => plain([record.fullName, record.scheduledVisit?.visitLocation, record.scheduledVisit?.visitAgentName].join(' ')).includes(visitQuery));
-    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span><small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div></article>`).join('');
+    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span><small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button></article>`).join('');
     const completedHtml = visits.map((record) => recordCard(record, true)).join('');
     $('#visit-records').innerHTML = pendingHtml + completedHtml || '<div class="empty-state"><p>No hay visitas para mostrar.</p></div>';
     $('#visits-count').textContent = `${pending.length} pendientes · ${visits.length} realizadas`;
@@ -139,7 +139,10 @@
     const availability = Array.isArray(record.activityAvailability) && record.activityAvailability.length
       ? record.activityAvailability.map((activity) => `<li><strong>${escape(activity.title)}</strong> — ${escape(activity.days.join(', '))} · ${escape(activity.hoursPerDay)} horas al día</li>`).join('')
       : record.activities.map((activity) => `<li>${escape(activity)} — ${escape(record.days.join(', '))} · ${escape(record.hoursPerDay)} horas al día</li>`).join('');
-    return `<details class="request-record"><summary><div class="request-summary-main"><div class="request-summary-identity"><strong>${escape(record.fullName)}</strong><span class="request-expand-hint">Ver información</span></div><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></div><div class="request-summary-actions"><button type="button" class="crm-button schedule-secondary" data-schedule-request="${escape(record.id)}">Agendar visita</button></div></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
+    const action = record.scheduledVisit
+      ? `<span class="request-scheduled-badge" title="Visita agendada para el ${escape(date(record.scheduledVisit.visitDate))}">Agendada ✓</span>`
+      : `<button type="button" class="crm-button schedule-secondary" data-schedule-request="${escape(record.id)}">Agendar visita</button>`;
+    return `<details class="request-record"><summary><div class="request-summary-main"><div class="request-summary-identity"><strong>${escape(record.fullName)}</strong><span class="request-expand-hint">Ver información</span></div><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></div><div class="request-summary-actions">${action}</div></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
   }
 
   async function loadRequests(page = 1) {
@@ -314,6 +317,20 @@
   $('#requests-next').addEventListener('click', () => loadRequests(requestPage + 1));
   $('#requests-previous').addEventListener('click', () => loadRequests(requestPage - 1));
   document.addEventListener('click', (event) => { const button = event.target.closest('[data-schedule-request]'); if (button) { event.preventDefault(); event.stopPropagation(); openVisitSchedule(button.dataset.scheduleRequest); } });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-start-visit]');
+    if (!button) return;
+    const record = scheduledVisits.find((item) => item.id === button.dataset.startVisit);
+    if (!record?.scheduledVisit) return;
+    const visit = record.scheduledVisit;
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(visit.visitLocation)}`, '_blank', 'noopener');
+    location.hash = 'new-visit';
+    requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('cbc:schedule-visit', { detail: {
+      request: record, visitDate: visit.visitDate, visitTime: visit.visitTime,
+      visitLocation: visit.visitLocation, visitAgentName: visit.visitAgentName,
+      confirmationMethod: visit.confirmationMethod,
+    } })));
+  });
   $('#close-schedule-visit').addEventListener('click', closeVisitSchedule);
   $('#cancel-schedule-visit').addEventListener('click', closeVisitSchedule);
   scheduleVisitDialog.addEventListener('close', () => { scheduledRequest = null; });
