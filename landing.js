@@ -67,11 +67,11 @@
   const howSection = document.querySelector('#como-funciona');
   if (howSection && !reducedMotion.matches && 'IntersectionObserver' in window) {
     howSection.classList.add('steps-animate-ready');
-    const stepsObserver = new IntersectionObserver((entries, observer) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      howSection.classList.add('steps-visible');
-      observer.disconnect();
-    }, { threshold: 0.25 });
+    const stepsObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        howSection.classList.toggle('steps-visible', entry.isIntersecting);
+      });
+    }, { threshold: 0.35 });
     stepsObserver.observe(howSection);
   }
 
