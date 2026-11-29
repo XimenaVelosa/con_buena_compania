@@ -252,7 +252,7 @@ document.addEventListener('cbc:schedule-visit', (event) => {
   form.elements.requesterName.value = request.fullName || '';
   form.elements.knowsVisit.checked = true;
   const requestedSchedule = Array.isArray(request.activityAvailability) ? request.activityAvailability.map((activity) => `${activity.title}: ${activity.days.join(', ')} · ${activity.hoursPerDay} horas al día`).join('\n') : '';
-  form.elements.independenceNotes.value = `Interés confirmado desde la solicitud web.${requestedSchedule ? `\nDisponibilidad solicitada:\n${requestedSchedule}` : ''}`;
+  form.elements.independenceNotes.value = `Interés confirmado desde la solicitud web por ${detail.confirmationMethod || 'medio no registrado'}.${requestedSchedule ? `\nDisponibilidad solicitada:\n${requestedSchedule}` : ''}`;
   const activityIds = Array.isArray(request.activityAvailability) ? request.activityAvailability.map((activity) => activity.activityId).filter(Boolean) : [];
   document.dispatchEvent(new CustomEvent('cbc:prefill-activities', { detail: activityIds }));
   setStep(0);
