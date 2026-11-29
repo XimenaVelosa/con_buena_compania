@@ -101,7 +101,7 @@
     },
     'wellbeing-outside': {
       description: 'Acompañamiento fuera del hogar mediante juegos de mesa, lectura, conversación, actividades creativas, ejercicios recreativos de memoria, pasatiempos y actividades sociales. Son actividades recreativas y de bienestar, no terapias clínicas.',
-      exclusions: ['Realizar terapias clínicas o cuidados de enfermería.', 'Hacer higiene personal, suministrar medicamentos o prestar vigilancia permanente.', transportExclusion],
+      exclusions: ['Realizar terapias clínicas o cuidados de enfermería.', 'Hacer higiene personal, suministrar medicamentos o prestar vigilancia permanente.'],
     },
     'family-album': {
       description: 'Actividad de acompañamiento en la que el usuario reconstruye y documenta su historia de vida a partir de fotografías, álbumes familiares, cartas, anécdotas, recuerdos y objetos significativos. A través de conversaciones y espacios de creatividad, se construye un álbum personalizado que reúne las diferentes etapas de su vida, sus experiencias, logros, viajes, vínculos afectivos, tradiciones y momentos memorables.',
