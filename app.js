@@ -52,6 +52,7 @@ const locationStatus = document.querySelector('#location-status');
 const draftKey = () => `cbc-client-draft:${window.CBC_CRM?.user?.id || 'pending'}`;
 const multiSelectFields = ['mobilityNeeds', 'visionHearingNeeds', 'independentActivities', 'preferences', 'homeAccessConditions'];
 let currentStep = 0;
+let activeServiceRequestId = null;
 
 function bindLocation(locationField, locationButton, locationStatus, includeVisitCoordinates) {
 const locationHelp = document.createElement('section');
@@ -184,6 +185,7 @@ function collectFormData() {
   for (const field of multiSelectFields) data[field] = JSON.stringify(data[field] || []);
   data.emergencyContacts = window.CBC_EMERGENCY.serialize();
   data.activitySelection = window.CBC_ACTIVITIES.serialize();
+  if (activeServiceRequestId) data.serviceRequestId = activeServiceRequestId;
   data.authorization = window.CBC_PRIVACY.serialize();
   if (!data.authorization.sensitiveData) for (const name of window.CBC_PRIVACY.sensitiveFields) delete data[name];
   if (data.approximateAge) data.approximateAge = Number(data.approximateAge);
@@ -217,6 +219,7 @@ function saveDraft() {
 function restoreDraft() {
   let data;
   try { const raw = sessionStorage.getItem(draftKey()); if (!raw) return; data = JSON.parse(raw); } catch { return; }
+  activeServiceRequestId = data.serviceRequestId || null;
   Object.entries(data).forEach(([key, value]) => {
     const fields = [...form.querySelectorAll(`[name="${key}"]`)]; if (!fields.length) return;
     if (fields[0].type === 'checkbox') {
@@ -260,6 +263,7 @@ form.addEventListener('submit', async (event) => {
   finally { saveButton.disabled = false; saveButton.textContent = 'Guardar y finalizar →'; }
 });
 function resetVisit() {
+  activeServiceRequestId = null;
   form.reset();
   window.CBC_EMERGENCY.reset();
   window.CBC_ACTIVITIES.reset();
@@ -283,6 +287,7 @@ document.addEventListener('cbc:schedule-visit', (event) => {
   const detail = event.detail || {};
   const request = detail.request || {};
   resetVisit();
+  activeServiceRequestId = request.id || null;
   form.elements.visitDate.value = detail.visitDate || '';
   form.elements.visitTime.value = detail.visitTime || '';
   form.elements.visitLocation.value = detail.visitLocation || '';

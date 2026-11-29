@@ -11,6 +11,7 @@
   let scheduledRequest = null;
   const dialog = $('#client-detail');
   const scheduleVisitDialog = $('#schedule-visit-dialog');
+  const quotationDialog = $('#quotation-dialog');
   const knownRoutes = ['home', 'clients', 'visits', 'requests', 'new-visit'];
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const plain = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -78,9 +79,11 @@
     return match ? `${match[3]}/${match[2]}/${match[1]}` : String(value);
   }
 
-  function recordCard(record, visit = false) {
+  function recordCard(record, visit = false, completedRequest = null) {
     const initials = String(record.fullName || '?').trim().split(/\s+/).slice(0, 2).map((name) => name.charAt(0)).join('').toUpperCase();
-    return `<article class="record-card"><div class="record-person"><span class="person-avatar" aria-hidden="true">${escape(initials)}</span><div><h3>${escape(record.fullName)}</h3><p>${escape(visit ? record.visitLocation || 'Lugar sin registrar' : record.phone || 'Teléfono sin registrar')}</p></div></div><div class="record-meta"><strong>${escape(visit ? `Visita: ${date(record.visitDate)}` : record.address || 'Dirección sin registrar')}</strong><span>${escape(visit ? record.visitAgentName || 'Responsable sin registrar' : `Registro: ${date(record.createdAt)}`)}</span></div><button type="button" class="crm-button secondary" data-detail="${escape(record.id)}">${visit ? 'Ver informe' : 'Ver ficha'} →</button></article>`;
+    const quote = completedRequest ? `<button type="button" class="crm-button schedule-secondary" data-quotation-client="${escape(record.id)}" data-quotation-request="${escape(completedRequest.id)}">Ver cotización</button>` : '';
+    const status = completedRequest ? '<span class="visit-status completed">Visita realizada ✓</span>' : '';
+    return `<article class="record-card"><div class="record-person"><span class="person-avatar" aria-hidden="true">${escape(initials)}</span><div>${status}<h3>${escape(record.fullName)}</h3><p>${escape(visit ? record.visitLocation || 'Lugar sin registrar' : record.phone || 'Teléfono sin registrar')}</p></div></div><div class="record-meta"><strong>${escape(visit ? `Visita: ${date(record.visitDate)}` : record.address || 'Dirección sin registrar')}</strong><span>${escape(visit ? record.visitAgentName || 'Responsable sin registrar' : `Registro: ${date(record.createdAt)}`)}</span></div><div class="record-actions"><button type="button" class="crm-button secondary" data-detail="${escape(record.id)}">${visit ? 'Ver informe' : 'Ver ficha'} →</button>${quote}</div></article>`;
   }
 
   function renderList(selector, data, visit = false) {
@@ -100,9 +103,10 @@
     $('#clients-count').textContent = `${clients.length} de ${records.length} registros`;
     const visitQuery = plain($('#visit-search').value.trim());
     const visits = records.filter((record) => plain([record.fullName, record.visitLocation, record.visitAgentName].join(' ')).includes(visitQuery));
-    const pending = scheduledVisits.filter((record) => plain([record.fullName, record.scheduledVisit?.visitLocation, record.scheduledVisit?.visitAgentName].join(' ')).includes(visitQuery));
+    const pending = scheduledVisits.filter((record) => record.scheduledVisit?.status !== 'completed' && plain([record.fullName, record.scheduledVisit?.visitLocation, record.scheduledVisit?.visitAgentName].join(' ')).includes(visitQuery));
+    const completedByClient = new Map(scheduledVisits.filter((record) => record.scheduledVisit?.status === 'completed' && record.scheduledVisit.clientId).map((record) => [record.scheduledVisit.clientId, record]));
     const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span>${record.scheduledVisit.visitAddressDetails ? `<small>${escape(`Acceso: ${record.scheduledVisit.visitAddressDetails}`)}</small>` : ''}<small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button></article>`).join('');
-    const completedHtml = visits.map((record) => recordCard(record, true)).join('');
+    const completedHtml = visits.map((record) => recordCard(record, true, completedByClient.get(record.id))).join('');
     $('#visit-records').innerHTML = pendingHtml + completedHtml || '<div class="empty-state"><p>No hay visitas para mostrar.</p></div>';
     $('#visits-count').textContent = `${pending.length} pendientes · ${visits.length} realizadas`;
   }
@@ -139,7 +143,9 @@
     const availability = Array.isArray(record.activityAvailability) && record.activityAvailability.length
       ? record.activityAvailability.map((activity) => `<li><strong>${escape(activity.title)}</strong> — ${escape(activity.days.join(', '))} · ${escape(activity.hoursPerDay)} horas al día</li>`).join('')
       : record.activities.map((activity) => `<li>${escape(activity)} — ${escape(record.days.join(', '))} · ${escape(record.hoursPerDay)} horas al día</li>`).join('');
-    const action = record.scheduledVisit
+    const action = record.scheduledVisit?.status === 'completed'
+      ? `<span class="request-scheduled-badge completed">Visita realizada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-client="${escape(record.scheduledVisit.clientId)}" data-quotation-request="${escape(record.id)}">Ver cotización</button>`
+      : record.scheduledVisit
       ? `<span class="request-scheduled-badge" title="Visita agendada para el ${escape(date(record.scheduledVisit.visitDate))}">Agendada ✓</span>`
       : `<button type="button" class="crm-button schedule-secondary" data-schedule-request="${escape(record.id)}">Agendar visita</button>`;
     return `<details class="request-record"><summary><div class="request-summary-main"><div class="request-summary-identity"><strong>${escape(record.fullName)}</strong><span class="request-expand-hint">Ver información</span></div><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></div><div class="request-summary-actions">${action}</div></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
@@ -192,6 +198,50 @@
   function closeVisitSchedule() {
     scheduledRequest = null;
     scheduleVisitDialog.close();
+  }
+
+  const parseJson = (value, fallback = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value || fallback; } catch { return fallback; } };
+  const money = (value) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(value) || 0);
+
+  async function openQuotation(clientId, requestId) {
+    const sourceRequest = scheduledVisits.find((item) => item.id === requestId) || requestRecords.find((item) => item.id === requestId);
+    if (!clientId || !sourceRequest) return notice('No encontramos la información asociada a la cotización.');
+    try {
+      const client = await api(`/clients/${encodeURIComponent(clientId)}`);
+      const authorization = parseJson(client.dataAuthorization);
+      const preferences = parseJson(client.activityPreferences, { selectedActivities: [], timeRanges: [] });
+      const ranges = Array.isArray(preferences.timeRanges) ? preferences.timeRanges : [];
+      const selected = Array.isArray(preferences.selectedActivities) ? preferences.selectedActivities : [];
+      const requested = Array.isArray(sourceRequest.activityAvailability) ? sourceRequest.activityAvailability : [];
+      const services = selected.length ? selected.map((activity) => {
+        const range = ranges.find((item) => item.activityId === activity.id) || requested.find((item) => item.activityId === activity.id) || {};
+        return { title: activity.title, hours: Number(range.hoursPerDay) || '', days: Array.isArray(range.days) ? range.days : [] };
+      }) : requested.map((item) => ({ title: item.title, hours: item.hoursPerDay, days: item.days || [] }));
+      const contractorName = client.payerName || client.requesterName || client.fullName;
+      const contractorId = client.payerName ? client.guardianIdNumber : authorization.idNumber;
+      const contractorPhone = client.payerName ? client.guardianPhone : client.phone;
+      const formalSupport = authorization.signerRole === 'representante';
+      const quoteNumber = `CBC-${String(client.createdAt || new Date().toISOString()).slice(0, 10).replaceAll('-', '')}-${String(client.id).slice(0, 6).toUpperCase()}`;
+      const rows = services.map((service, index) => `<tr><td>${escape(service.title)}</td><td>${escape(service.hours || 'Por definir')}</td><td>${escape(service.days.length ? service.days.join(', ') : 'Por definir')}</td><td><label class="sr-only" for="quote-rate-${index}">Valor por hora</label><input id="quote-rate-${index}" data-quote-rate type="number" min="0" step="1000" data-hours="${escape(service.hours || 0)}" data-frequency="${service.days.length || 1}" placeholder="$ 0" /></td><td data-quote-row-total>$ 0</td></tr>`).join('');
+      $('#quotation-content').innerHTML = `<div class="quotation-heading"><div><strong>ANEXO 1</strong><h1>Cotización comercial y orden de servicio</h1></div><dl><div><dt>Cotización No.</dt><dd>${escape(quoteNumber)}</dd></div><div><dt>Fecha</dt><dd>${escape(date(new Date().toISOString()))}</dd></div><div><dt>Vigencia</dt><dd>15 días calendario</dd></div></dl></div>
+      <section><h2>Datos de las partes</h2><div class="quotation-parties"><div><h3>CON BUENA COMPAÑÍA SAS BIC</h3><p>NIT 902114587-3<br>Manizales, barrio Colseguros, Cl. 72 16A-23<br>gerencia@conbuenacompania.com</p><p>Representante legal: María Ximena Velosa Amature · CC 1071172265</p></div><div><h3>Contratante</h3><p><strong>${escape(contractorName || 'Por definir')}</strong><br>CC ${escape(contractorId || 'Por definir')}<br>${escape(contractorPhone || 'Teléfono por definir')}<br>${escape(sourceRequest.email || 'Correo por definir')}</p><p>${contractorName === client.fullName ? 'Es la misma persona que recibirá el servicio.' : 'Contrata para otra persona.'}</p></div><div><h3>Usuario</h3><p><strong>${escape(client.fullName)}</strong><br>CC ${escape(authorization.idNumber || 'Por definir')}<br>Dirección habitual de encuentro: ${escape(client.address || client.visitLocation || 'Por definir')}</p></div><div><h3>Persona de apoyo formal</h3><p>${formalSupport ? `Existe: ${escape(authorization.signerName || contractorName)}. Soporte: ${escape(authorization.representativeBasis || 'por anexar')}.` : 'No existe.'}</p></div></div></section>
+      <section><h2>1. Servicios cotizados</h2><div class="quotation-table-wrap"><table><thead><tr><th>Servicio</th><th>Bloque (horas)</th><th>Frecuencia</th><th>Valor por hora (IVA incluido)</th><th>Valor total (IVA incluido)</th></tr></thead><tbody>${rows || '<tr><td colspan="5">No hay servicios seleccionados.</td></tr>'}</tbody><tfoot><tr><th colspan="4">INVERSIÓN TOTAL</th><th id="quotation-total">$ 0</th></tr></tfoot></table></div><p><small>* Valores en COP, IVA incluido. El total se calcula con el número de días indicado para cada actividad.</small></p><p>Los servicios se prestan por bloques de dos (2), cuatro (4) u ocho (8) horas. El tiempo incluye desplazamientos y esperas. El tiempo adicional se cobra por fracciones de treinta (30) minutos a la misma tarifa, con aceptación previa.</p></section>
+      <section><h2>Alcance del servicio</h2><h3>2. Qué incluye el precio</h3><ul><li>Acompañamiento de un prestador identificado durante el tiempo contratado y coordinación por la empresa.</li><li>Conocimiento del cliente y Plan de Bienestar y Acompañamiento.</li><li>Reporte al finalizar cada servicio.</li><li>Coordinación de transporte cuando se requiera; el trayecto no está incluido.</li><li>Atención de emergencias conforme al protocolo.</li></ul><h3>3. Qué NO incluye el precio</h3><ul><li>Transporte, peajes y parqueaderos.</li><li>Compras, medicamentos, alimentos, bebidas, entradas, ropa y artículos.</li><li>Derechos, tarifas, copagos y costos de trámites.</li><li>Servicios de aliados, reparaciones e insumos tecnológicos.</li></ul><h3>4. Qué NO hace la empresa</h3><p>No presta servicios de salud, enfermería, cuidado personal o vigilancia permanente; no administra medicamentos, conduce vehículos, maneja claves, tarjetas o dinero del usuario, ni firma por él.</p><h3>5. Seguros y respaldo</h3><p>Las coberturas contratadas, sus límites, exclusiones y deducibles se informarán y podrán solicitarse antes de la aceptación.</p></section>
+      <section><h2>Condiciones comerciales</h2><h3>6. Pago, cancelación y reembolso</h3><p>Pago anticipado por bloque en la cuenta de ahorros Bancolombia 37300004307. La cancelación o reprogramación no tiene costo con 24 horas de anticipación. No hay permanencia mínima ni renovación automática.</p><h3>7. Información y advertencias antes de aceptar</h3><ol type="a"><li>Es un servicio de acompañamiento y bienestar, no de enfermería ni cuidado.</li><li>Existen riesgos inherentes a salir y movilizarse; se gestionarán mediante el Plan de Bienestar y Acompañamiento.</li><li>La información de salud es voluntaria y se usa para planear el servicio con seguridad.</li><li>La persona usuaria conserva sus decisiones y debe conocer y aceptar el servicio.</li><li>Deben informarse cambios que puedan afectar el acompañamiento.</li></ol><h3>8. Solicitudes adicionales y cambios</h3><p>Todo servicio, tiempo o actividad adicional debe cotizarse y confirmarse previamente por comercial@conbuenacompania.com.</p></section>
+      <section><h2>9. Aceptación de los Términos y Condiciones y Orden de Servicio</h2><p>La aceptación confirma la recepción y explicación de esta cotización, el resumen del servicio y los Términos y Condiciones. Junto con el Plan de Bienestar y Acompañamiento y las órdenes posteriores, integran el contrato de prestación de servicios.</p><div class="quotation-signatures"><p>______________________________<br><strong>MARÍA XIMENA VELOSA AMATURE</strong><br>CC 1071172265<br>Representante legal</p><p>______________________________<br><strong>${escape(contractorName || 'CONTRATANTE')}</strong><br>CC ${escape(contractorId || 'Por definir')}<br>CONTRATANTE</p><p>______________________________<br><strong>${escape(client.fullName)}</strong><br>CC ${escape(authorization.idNumber || 'Por definir')}<br>USUARIO</p></div></section>`;
+      quotationDialog.showModal();
+      updateQuotationTotal();
+    } catch (error) { notice(error.message); }
+  }
+
+  function updateQuotationTotal() {
+    let total = 0;
+    $('#quotation-content').querySelectorAll('[data-quote-rate]').forEach((input) => {
+      const rowTotal = (Number(input.value) || 0) * (Number(input.dataset.hours) || 0) * (Number(input.dataset.frequency) || 1);
+      input.closest('tr').querySelector('[data-quote-row-total]').textContent = money(rowTotal);
+      total += rowTotal;
+    });
+    const target = $('#quotation-total'); if (target) target.textContent = money(total);
   }
 
   function route() {
@@ -339,6 +389,13 @@
   $('#close-schedule-visit').addEventListener('click', closeVisitSchedule);
   $('#cancel-schedule-visit').addEventListener('click', closeVisitSchedule);
   scheduleVisitDialog.addEventListener('close', () => { scheduledRequest = null; });
+  $('#close-quotation').addEventListener('click', () => quotationDialog.close());
+  $('#print-quotation').addEventListener('click', () => window.print());
+  $('#quotation-content').addEventListener('input', (event) => { if (event.target.matches('[data-quote-rate]')) updateQuotationTotal(); });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-quotation-client]');
+    if (button) { event.preventDefault(); event.stopPropagation(); openQuotation(button.dataset.quotationClient, button.dataset.quotationRequest); }
+  });
   $('#schedule-visit-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
