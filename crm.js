@@ -214,9 +214,10 @@
     ['03 · Información de la persona', [['fullName', 'Nombre completo'], ['approximateAge', 'Edad'], ['phone', 'Teléfono'], ['address', 'Dirección de residencia']]],
     ['04 · Solicitud y acudiente', [['requesterName', 'Persona que solicita'], ['requesterRelationship', 'Parentesco'], ['payerName', 'Nombre completo del acudiente'], ['guardianIdNumber', 'Cédula del acudiente'], ['guardianAddress', 'Dirección del acudiente'], ['guardianPhone', 'Celular del acudiente'], ['knowsVisit', 'Conoce y acepta la visita']]],
     ['05 · Movilidad', [['mobilityNeeds', 'Movilidad y apoyos'], ['mobilityNotes', 'Observaciones']]],
-    ['06 · Actividades que le interesaría contratar', [['independentActivities', 'Actividades de interés'], ['independenceNotes', 'Observaciones sobre las actividades'], ['activityPreferences', 'Alcance, exclusiones y coordinación de taxi']]],
-    ['07 · Entorno y seguridad', [['homeAccessConditions', 'Condiciones del entorno'], ['medicationSupport', 'Medicamentos y procedimientos'], ['personalCareSupport', 'Cuidado personal'], ['homeSafetyNotes', 'Seguridad'], ['homeSafetyConditions', 'Condiciones especiales']]],
-    ['08 · Cierre', [['outingConditions', 'Condiciones para salidas'], ['transportPlan', 'Transporte'], ['emergencyContacts', 'Contactos de emergencia'], ['preferences', 'Preferencias'], ['visitConclusion', 'Conclusión'], ['recommendedServices', 'Servicios recomendados'], ['nextContact', 'Próximo contacto'], ['finalNotes', 'Observaciones finales']]],
+    ['06 · Visión y audición', [['visionHearingNeeds', 'Condiciones y apoyos'], ['visionHearingNotes', 'Riesgos y observaciones']]],
+    ['07 · Actividades que le interesaría contratar', [['independentActivities', 'Actividades de interés'], ['independenceNotes', 'Observaciones sobre las actividades'], ['activityPreferences', 'Alcance, exclusiones y coordinación de taxi']]],
+    ['08 · Entorno y seguridad', [['homeAccessConditions', 'Condiciones del entorno'], ['medicationSupport', 'Medicamentos y procedimientos'], ['personalCareSupport', 'Cuidado personal'], ['homeSafetyNotes', 'Seguridad'], ['homeSafetyConditions', 'Condiciones especiales']]],
+    ['09 · Cierre', [['outingConditions', 'Condiciones para salidas'], ['transportPlan', 'Transporte'], ['emergencyContacts', 'Contactos de emergencia'], ['preferences', 'Preferencias'], ['visitConclusion', 'Conclusión'], ['recommendedServices', 'Servicios recomendados'], ['nextContact', 'Próximo contacto'], ['finalNotes', 'Observaciones finales']]],
   ];
 
   function authorizationText(value) {
@@ -276,7 +277,7 @@
       const record = await api(`/clients/${encodeURIComponent(id)}`);
       if (detailId !== id || !dialog.open || !user) return;
       $('#detail-title').textContent = record.fullName;
-      const recordSections = sections.map(([title, fields]) => title.startsWith('06 ·') && !record.activityPreferences ? ['06 · Actividades del formulario anterior', fields.filter(([key]) => key !== 'activityPreferences').map(([key, label]) => [key, key === 'independentActivities' ? 'Actividades registradas anteriormente' : label])] : [title, fields]);
+      const recordSections = sections.map(([title, fields]) => title.startsWith('07 ·') && !record.activityPreferences ? ['07 · Actividades del formulario anterior', fields.filter(([key]) => key !== 'activityPreferences').map(([key, label]) => [key, key === 'independentActivities' ? 'Actividades registradas anteriormente' : label])] : [title, fields]);
       $('#detail-content').innerHTML = recordSections.map(([title, fields]) => `<section class="detail-section"><h3>${escape(title)}</h3><dl>${fields.map(([key, label]) => `<div><dt>${escape(label)}</dt><dd>${escape(key === 'visitDate' ? date(record[key]) : key === 'dataAuthorization' ? authorizationText(record[key]) : key === 'emergencyContacts' ? emergencyContactsText(record[key]) : key === 'activityPreferences' ? activityPreferencesText(record[key]) : fieldText(record[key]))}</dd></div>`).join('')}</dl></section>`).join('');
     } catch (error) {
       if (dialog.open && detailId === id) { $('#detail-title').textContent = 'No se pudo abrir la ficha'; $('#detail-content').textContent = error.message; }

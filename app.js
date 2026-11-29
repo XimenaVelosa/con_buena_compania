@@ -10,7 +10,7 @@ const successMessage = document.querySelector('#success-message');
 const locationButton = document.querySelector('#location-button');
 const locationStatus = document.querySelector('#location-status');
 const draftKey = () => `cbc-client-draft:${window.CBC_CRM?.user?.id || 'pending'}`;
-const multiSelectFields = ['mobilityNeeds', 'independentActivities', 'homeAccessConditions'];
+const multiSelectFields = ['mobilityNeeds', 'visionHearingNeeds', 'independentActivities', 'homeAccessConditions'];
 let currentStep = 0;
 
 function bindLocation(locationField, locationButton, locationStatus, includeVisitCoordinates) {

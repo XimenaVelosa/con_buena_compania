@@ -15,7 +15,7 @@
   const basis = document.querySelector('#privacy-basis');
   const error = document.querySelector('#privacy-error');
   const status = document.querySelector('#privacy-status');
-  const sensitiveFields = ['mobilityNeeds', 'mobilityNotes', 'medicationSupport', 'personalCareSupport'];
+  const sensitiveFields = ['mobilityNeeds', 'mobilityNotes', 'visionHearingNeeds', 'visionHearingNotes', 'medicationSupport', 'personalCareSupport'];
   let notice = null;
   let pendingDraft = null;
   let requestId = 0;
