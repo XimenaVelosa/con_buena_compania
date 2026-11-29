@@ -32,6 +32,15 @@ function splitEnvironmentOption(combinedValue, values) {
 splitEnvironmentOption('Escaleras o ascensor', ['Escaleras', 'Ascensor']);
 splitEnvironmentOption('Pisos resbalosos u obstáculos', ['Pisos resbalosos', 'Obstáculos']);
 splitEnvironmentOption('Dificultad de transporte o seguridad en la zona', ['Dificultad de transporte', 'Seguridad en la zona']);
+const closingPanel = document.querySelector('#emergency-use-guardian')?.closest('.form-step');
+for (const name of ['outingConditions', 'transportPlan', 'visitConclusion', 'recommendedServices', 'nextContact']) {
+  form.elements[name]?.closest('label')?.remove();
+}
+if (closingPanel) {
+  closingPanel.querySelector('.section-heading h2').textContent = 'Contacto de emergencia y cierre';
+  closingPanel.querySelector('.section-heading p').textContent = 'Registra los contactos de emergencia y cualquier observación final relevante.';
+  [...closingPanel.children].filter((element) => element.classList.contains('notice')).forEach((element) => element.remove());
+}
 const progressFill = document.querySelector('#progress-line-fill');
 const backButton = document.querySelector('#back-button');
 const nextButton = document.querySelector('#next-button');
