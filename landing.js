@@ -67,56 +67,44 @@
   const commonExclusion = 'El acompañante no puede conducir vehículos ni realizar oficios domésticos, como lavar platos, cocinar, limpiar, lavar o planchar ropa. Estas tareas no se pueden acordar como adicionales.';
   const transportExclusion = 'Prestar transporte o conducir vehículos para trasladar a la persona o sus artículos. Si se necesita transporte de un tercero, el cliente asume el costo del traslado.';
   const activitiesWithOutings = new Set([
-    'medical-appointments', 'pharmacy-pickup', 'groceries', 'personal-shopping',
-    'personal-errands', 'delegated-errands', 'institutional-procedures', 'wellbeing-company', 'walking-exercise', 'religious-companionship',
+    'medical-appointments', 'shopping-support', 'personal-errands', 'pharmacy-pickup',
+    'institutional-procedures', 'wellbeing-outside',
   ]);
   const services = {
     'medical-appointments': {
-      description: 'Acudimos al domicilio, coordinamos el traslado con un tercero y acompañamos a la persona durante el desplazamiento y su permanencia en la institución. Orientamos en trámites básicos y acompañamos su regreso a casa.',
+      description: 'Apoyo para el agendamiento, recoger al USUARIO en su domicilio, coordinar un medio de transporte, acompañarlo durante el desplazamiento y su permanencia en la institución, apoyarlo con orientación sobre ubicación, turnos y documentos que debe llevar y con trámites básicos, y acompañar su regreso a casa. No incluye procedimientos médicos ni interpretación de diagnósticos.',
       exclusions: ['Realizar valoraciones médicas, terapias o procedimientos de enfermería.', 'Interpretar diagnósticos o resultados, formular tratamientos o administrar medicamentos.'],
     },
-    groceries: {
-      description: 'Acompañamiento personalizado al supermercado o tienda para ubicar los artículos elegidos por la persona, apoyar la compra y coordinar con un tercero el traslado al domicilio cuando se necesite.',
-      exclusions: ['Decidir las compras por la persona o utilizar tarjetas o claves sin su autorización.', 'Realizar tareas de cocina, aseo o limpieza después de las compras.', 'Cargar objetos que superen las condiciones seguras acordadas para el acompañamiento.'],
+    'shopping-support': {
+      description: 'Acompañamiento a supermercado o tienda, apoyo para ubicar artículos, transportar productos y regresar al domicilio. El USUARIO decide qué compra y realiza los pagos.',
+      exclusions: ['Decidir las compras o manejar dinero, tarjetas o claves sin autorización del USUARIO.', 'Cargar objetos que superen las condiciones seguras acordadas para el acompañamiento.', transportExclusion],
     },
     'personal-errands': {
-      description: 'Vamos contigo a la entidad, te ayudamos a ubicar la oficina, gestionar el turno y organizar tus documentos. Tú realizas las gestiones que requieren tu presencia o decisión.',
+      description: 'Acompañamiento durante desplazamientos, turnos, orientación y organización de documentos, respetando la privacidad, la autonomía y las decisiones financieras o jurídicas del USUARIO.',
       exclusions: ['Solicitar o utilizar claves, tarjetas o contraseñas.', 'Firmar documentos, representar a la persona o realizar operaciones financieras en su nombre.', 'Retener documentos o dinero de la persona.'],
     },
-    'delegated-errands': {
-      description: 'Cuando la entidad lo permite, podemos radicar, recoger o entregar documentos con tu autorización y llevarte a casa los documentos o comprobantes. Antes confirmamos qué autorización o documentos exige la entidad.',
-      exclusions: ['Hacer trámites que exijan tu presencia, firmar, suplantarte o ejercer representación legal.', 'Hacer transacciones bancarias, manejar dinero o acceder a cuentas, tarjetas o claves.'],
-    },
-    'personal-shopping': {
-      description: 'Acompañamos a centros comerciales, farmacias y otros establecimientos para apoyar la búsqueda, selección y compra de artículos que la persona elige y autoriza. El traslado, cuando se necesita, se coordina con un tercero.',
-      exclusions: ['Elegir o adquirir productos sin autorización de la persona.', 'Hacer recomendaciones médicas, cambiar fórmulas o decidir sustituciones de medicamentos.'],
-    },
     'pharmacy-pickup': {
-      description: 'Acompañamos a la persona en la diligencia o realizamos, sin su presencia, la solicitud, recogida y entrega de medicamentos previamente autorizados.',
+      description: 'Acompañar al USUARIO o, con su autorización escrita y la documentación correspondiente, realizar sin su presencia la solicitud, recogida y entrega de medicamentos previamente autorizados.',
       exclusions: ['Gestionar una recogida sin la autorización o documentación requerida.', 'Administrar medicamentos, modificar dosis o decidir sustituciones.', 'Brindar orientación clínica o asumir cuidados de enfermería.'],
     },
     'institutional-procedures': {
-      description: 'Acompañamiento para desplazamientos, ubicación de oficinas, gestión de turnos, organización documental y comprensión de los procedimientos administrativos en EPS, bancos, cajas de compensación y entidades públicas.',
+      description: 'Acompañamiento para desplazamientos, ubicación de oficinas, gestión de turnos, organización documental y comprensión de los procedimientos administrativos. Los actos que requieren la voluntad y el consentimiento del USUARIO los realiza personalmente el USUARIO.',
       exclusions: ['Ejercer representación legal, financiera o sanitaria.', 'Suplantar a la persona, firmar por ella o tomar decisiones sin su consentimiento.', 'Realizar transacciones bancarias o acceder a claves y datos financieros.'],
     },
     'digital-support': {
-      description: 'Apoyo paciente en el uso, configuración y ajustes básicos de celulares, televisores, computadores, tabletas y otros dispositivos. Incluye conectividad, accesibilidad, aplicaciones y funciones generales.',
+      description: 'Apoyo en el uso, configuración y ajustes básicos de celulares, televisores, computadores, tabletas y otros dispositivos, incluyendo conectividad, accesibilidad, aplicaciones y funciones generales.',
       exclusions: ['Hacer transacciones bancarias, manejar contraseñas o claves, ni acceder a información financiera o sensible.', 'Realizar reparaciones electrónicas o instalaciones eléctricas.', 'Eliminar archivos o modificar información sin autorización de la persona.'],
     },
-    'wellbeing-company': {
-      description: 'Compañía en el domicilio o fuera de él mediante juegos de mesa, lectura, conversación, actividades creativas, ejercicios recreativos de memoria, pasatiempos y actividades sociales.',
+    'wellbeing-home': {
+      description: 'Acompañamiento en el domicilio mediante juegos de mesa, lectura, conversación, actividades creativas, ejercicios recreativos de memoria, pasatiempos y actividades sociales. Son actividades recreativas y de bienestar, no terapias clínicas.',
       exclusions: ['Realizar terapias clínicas o cuidados de enfermería.', 'Hacer higiene personal, suministrar medicamentos o prestar vigilancia permanente.', 'Realizar tareas del hogar o asumir actividades de servicio doméstico.'],
     },
-    'walking-exercise': {
-      description: 'Te acompañamos a caminar o hacer ejercicio dentro o fuera de casa, a tu ritmo y en la actividad que elijas.',
-      exclusions: ['Dar clases de ejercicio, diseñar rutinas o actuar como entrenador personal.', 'Realizar terapias físicas o ejercicios de rehabilitación.'],
-    },
-    'religious-companionship': {
-      description: 'Te acompañamos a rezar el rosario en casa o en grupo, asistir a misa o visitar la iglesia. Seguimos tus preferencias y tu ritmo durante la actividad.',
-      exclusions: ['Oficiar ceremonias o asumir funciones de un ministro religioso.'],
+    'wellbeing-outside': {
+      description: 'Acompañamiento fuera del hogar mediante juegos de mesa, lectura, conversación, actividades creativas, ejercicios recreativos de memoria, pasatiempos y actividades sociales. Son actividades recreativas y de bienestar, no terapias clínicas.',
+      exclusions: ['Realizar terapias clínicas o cuidados de enfermería.', 'Hacer higiene personal, suministrar medicamentos o prestar vigilancia permanente.', transportExclusion],
     },
     'family-album': {
-      description: 'Te ayudamos a recopilar fotos, nombres, fechas e historias que tu familia quiera compartir. Organizamos el material por épocas o temas, decoramos las páginas y reconstruimos álbumes incompletos o desordenados con el material disponible.',
+      description: 'Actividad de acompañamiento en la que el usuario reconstruye y documenta su historia de vida a partir de fotografías, álbumes familiares, cartas, anécdotas, recuerdos y objetos significativos. A través de conversaciones y espacios de creatividad, se construye un álbum personalizado que reúne las diferentes etapas de su vida, sus experiencias, logros, viajes, vínculos afectivos, tradiciones y momentos memorables.',
       exclusions: ['Retirar fotos o documentos originales, o publicar o compartir el material familiar sin tu autorización.'],
     },
   };

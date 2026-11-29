@@ -2,16 +2,13 @@
 // Ejemplo: { src: '/videos/citas-medicas.mp4', poster: '/images/service-medical.jpg' }
 window.CBC_ACTIVITY_VIDEOS = {
   'medical-appointments': null,
-  groceries: null,
+  'shopping-support': null,
   'personal-errands': null,
-  'delegated-errands': null,
-  'personal-shopping': null,
   'pharmacy-pickup': null,
   'institutional-procedures': null,
   'digital-support': null,
-  'wellbeing-company': null,
-  'walking-exercise': null,
-  'religious-companionship': null,
+  'wellbeing-home': null,
+  'wellbeing-outside': null,
   'family-album': null,
   ...(window.CBC_ACTIVITY_VIDEOS || {}),
 };
