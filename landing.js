@@ -11,11 +11,13 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const menuButton = document.querySelector('#menu-toggle');
   const navigation = document.querySelector('#public-navigation');
+  const contactsMenu = document.querySelector('.header-contacts');
 
   function closeMenu(restoreFocus = false) {
     navigation.dataset.open = 'false';
     menuButton.setAttribute('aria-expanded', 'false');
     menuButton.setAttribute('aria-label', 'Abrir menú de navegación');
+    contactsMenu.open = false;
     if (restoreFocus) menuButton.focus();
   }
   menuButton.addEventListener('click', () => {
@@ -25,7 +27,12 @@
     menuButton.setAttribute('aria-label', open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
   });
   navigation.addEventListener('click', (event) => { if (event.target.closest('a')) closeMenu(); });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') closeMenu(true); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (menuButton.getAttribute('aria-expanded') === 'true') closeMenu(true);
+    else if (contactsMenu.open) { contactsMenu.open = false; contactsMenu.querySelector('summary').focus(); }
+  });
+  document.addEventListener('click', (event) => { if (contactsMenu.open && !contactsMenu.contains(event.target)) contactsMenu.open = false; });
   const desktopLayout = matchMedia('(min-width:1040px)');
   if (desktopLayout.addEventListener) desktopLayout.addEventListener('change', () => closeMenu());
   else desktopLayout.addListener(() => closeMenu());
