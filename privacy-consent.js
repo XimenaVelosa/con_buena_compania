@@ -114,8 +114,8 @@
     authorizationDate.value = typeof data?.authorizationDate === 'string' ? data.authorizationDate : new Date().toLocaleDateString('en-CA');
     role.value = ['titular', 'representante'].includes(data?.signerRole) ? data.signerRole : '';
     basis.value = typeof data?.representativeBasis === 'string' ? data.representativeBasis : '';
-    personal.checked = current && data.personalData === true;
-    truth.checked = current && data.truthfulness === true;
+    personal.checked = true;
+    truth.checked = true;
     sensitiveYes.checked = current && data.sensitiveData === true;
     sensitiveNo.checked = current && data.sensitiveData === false;
     sync();
@@ -145,7 +145,8 @@
   }
 
   function reset() {
-    personal.checked = truth.checked = sensitiveYes.checked = sensitiveNo.checked = false;
+    personal.checked = truth.checked = true;
+    sensitiveYes.checked = sensitiveNo.checked = false;
     signer.value = idNumber.value = email.value = phone.value = city.value = basis.value = '';
     authorizationDate.value = new Date().toLocaleDateString('en-CA');
     role.value = '';
