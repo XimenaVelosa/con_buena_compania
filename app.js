@@ -14,6 +14,24 @@ panels.forEach((panel, index) => {
 });
 steps.forEach((step, index) => { step.dataset.step = String(index); step.querySelector('span').textContent = String(index + 1).padStart(2, '0'); });
 form.querySelector('textarea[name="preferences"]')?.closest('label')?.remove();
+function splitEnvironmentOption(combinedValue, values) {
+  const input = [...form.querySelectorAll('input[name="homeAccessConditions"]')].find((item) => item.value === combinedValue);
+  const original = input?.closest('label');
+  if (!original) return;
+  const replacements = values.map((value) => {
+    const label = document.createElement('label');
+    label.className = 'option';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox'; checkbox.name = 'homeAccessConditions'; checkbox.value = value;
+    const text = document.createElement('span'); text.textContent = value;
+    label.append(checkbox, text);
+    return label;
+  });
+  original.replaceWith(...replacements);
+}
+splitEnvironmentOption('Escaleras o ascensor', ['Escaleras', 'Ascensor']);
+splitEnvironmentOption('Pisos resbalosos u obstáculos', ['Pisos resbalosos', 'Obstáculos']);
+splitEnvironmentOption('Dificultad de transporte o seguridad en la zona', ['Dificultad de transporte', 'Seguridad en la zona']);
 const progressFill = document.querySelector('#progress-line-fill');
 const backButton = document.querySelector('#back-button');
 const nextButton = document.querySelector('#next-button');
