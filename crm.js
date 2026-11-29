@@ -6,7 +6,10 @@
   let detailId = null;
   let requestsRevision = 0;
   let requestPage = 1;
+  let requestRecords = [];
+  let scheduledRequest = null;
   const dialog = $('#client-detail');
+  const scheduleVisitDialog = $('#schedule-visit-dialog');
   const knownRoutes = ['home', 'clients', 'visits', 'requests', 'new-visit'];
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const plain = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -130,7 +133,7 @@
     const availability = Array.isArray(record.activityAvailability) && record.activityAvailability.length
       ? record.activityAvailability.map((activity) => `<li><strong>${escape(activity.title)}</strong> — ${escape(activity.days.join(', '))} · ${escape(activity.hoursPerDay)} horas al día</li>`).join('')
       : record.activities.map((activity) => `<li>${escape(activity)} — ${escape(record.days.join(', '))} · ${escape(record.hoursPerDay)} horas al día</li>`).join('');
-    return `<details class="request-record"><summary><strong>${escape(record.fullName)}</strong><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
+    return `<details class="request-record"><summary><strong>${escape(record.fullName)}</strong><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></summary><div class="detail-section"><div class="request-detail-top"><p>Confirma el interés antes de programar el encuentro.</p><button type="button" class="crm-button primary" data-schedule-request="${escape(record.id)}">Agendar visita</button></div><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
   }
 
   async function loadRequests(page = 1) {
@@ -147,6 +150,7 @@
       const result = await api(`/service-requests?page=${page}`);
       if (!user || current !== requestsRevision) return;
       if (!Array.isArray(result.items)) throw new Error('No pudimos cargar las solicitudes.');
+      requestRecords = result.items;
       requestPage = page;
       $('#request-records').innerHTML = result.items.map(requestCard).join('');
       status.textContent = result.items.length ? '' : 'Aún no hay solicitudes.';
@@ -160,6 +164,21 @@
     } finally {
       if (current === requestsRevision) refreshButton.disabled = false;
     }
+  }
+
+  function openVisitSchedule(id) {
+    scheduledRequest = requestRecords.find((record) => record.id === id) || null;
+    if (!scheduledRequest) return;
+    $('#schedule-visit-form').reset();
+    $('#schedule-visit-form').elements.visitDate.min = new Date().toLocaleDateString('en-CA');
+    $('#schedule-visit-error').textContent = '';
+    $('#schedule-visit-person').textContent = `${scheduledRequest.fullName} · ${scheduledRequest.phone}`;
+    scheduleVisitDialog.showModal();
+  }
+
+  function closeVisitSchedule() {
+    scheduledRequest = null;
+    scheduleVisitDialog.close();
   }
 
   function route() {
@@ -284,6 +303,25 @@
   $('#refresh-requests').addEventListener('click', () => loadRequests());
   $('#requests-next').addEventListener('click', () => loadRequests(requestPage + 1));
   $('#requests-previous').addEventListener('click', () => loadRequests(requestPage - 1));
+  document.addEventListener('click', (event) => { const button = event.target.closest('[data-schedule-request]'); if (button) openVisitSchedule(button.dataset.scheduleRequest); });
+  $('#close-schedule-visit').addEventListener('click', closeVisitSchedule);
+  $('#cancel-schedule-visit').addEventListener('click', closeVisitSchedule);
+  scheduleVisitDialog.addEventListener('close', () => { scheduledRequest = null; });
+  $('#schedule-visit-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    $('#schedule-visit-error').textContent = '';
+    if (!form.reportValidity() || !scheduledRequest) return;
+    const data = new FormData(form);
+    const record = scheduledRequest;
+    closeVisitSchedule();
+    location.hash = 'new-visit';
+    requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('cbc:schedule-visit', { detail: {
+      request: record,
+      visitDate: data.get('visitDate'), visitTime: data.get('visitTime'),
+      visitLocation: data.get('visitLocation'), visitAgentName: data.get('visitAgentName'),
+    } })));
+  });
   document.addEventListener('cbc:request-saved', () => loadRequests(1));
   window.addEventListener('hashchange', route);
   document.addEventListener('cbc:visit-saved', refresh);

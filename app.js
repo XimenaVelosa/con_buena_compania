@@ -239,6 +239,25 @@ document.querySelector('#new-client-button').addEventListener('click', () => {
 });
 document.addEventListener('cbc:edit-guardian', () => { saveDraft(); setStep(3); form.elements.payerName.focus(); });
 document.addEventListener('cbc:edit-authorization', () => { saveDraft(); setStep(1); });
+document.addEventListener('cbc:schedule-visit', (event) => {
+  const detail = event.detail || {};
+  const request = detail.request || {};
+  resetVisit();
+  form.elements.visitDate.value = detail.visitDate || '';
+  form.elements.visitTime.value = detail.visitTime || '';
+  form.elements.visitLocation.value = detail.visitLocation || '';
+  form.elements.visitAgentName.value = detail.visitAgentName || '';
+  form.elements.fullName.value = request.fullName || '';
+  form.elements.phone.value = request.phone || '';
+  form.elements.requesterName.value = request.fullName || '';
+  form.elements.knowsVisit.checked = true;
+  const requestedSchedule = Array.isArray(request.activityAvailability) ? request.activityAvailability.map((activity) => `${activity.title}: ${activity.days.join(', ')} · ${activity.hoursPerDay} horas al día`).join('\n') : '';
+  form.elements.independenceNotes.value = `Interés confirmado desde la solicitud web.${requestedSchedule ? `\nDisponibilidad solicitada:\n${requestedSchedule}` : ''}`;
+  const activityIds = Array.isArray(request.activityAvailability) ? request.activityAvailability.map((activity) => activity.activityId).filter(Boolean) : [];
+  document.dispatchEvent(new CustomEvent('cbc:prefill-activities', { detail: activityIds }));
+  setStep(0);
+  form.elements.visitLocation.focus();
+});
 document.addEventListener('cbc:authenticated', () => { resetVisit(); restoreDraft(); });
 document.addEventListener('cbc:logout', (event) => {
   if (event.detail?.id) { try { sessionStorage.removeItem(`cbc-client-draft:${event.detail.id}`); } catch { /* Storage may be disabled. */ } }

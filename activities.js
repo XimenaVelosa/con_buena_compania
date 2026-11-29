@@ -14,6 +14,7 @@
   let requestId = 0;
   let contactSequence = 0;
   let previousMode = 'pending';
+  let prefillIds = [];
   const mode = () => modeInputs.find((input) => input.checked)?.value || 'pending';
   const cards = () => [...contacts.querySelectorAll('[data-taxi-contact]')];
   const create = (tag, className = '', text) => {
@@ -164,6 +165,11 @@
       catalog = result;
       render();
       restore(previous.selection, previous.savedDraft, previous.legacyActivities);
+      if (prefillIds.length) {
+        options.querySelectorAll('input').forEach((input) => { input.checked = prefillIds.includes(input.dataset.activityId); });
+        prefillIds = [];
+        sync();
+      }
       pending = null;
       status.textContent = 'Selecciona las actividades de interés después de revisar su descripción y sus exclusiones.';
     } catch (exception) {
@@ -197,9 +203,16 @@
   document.querySelector('#activity-add-taxi').addEventListener('click', () => { addContact(); sync(); form.dispatchEvent(new Event('input', { bubbles: true })); });
   for (const name of ['input', 'change']) form.addEventListener(name, (event) => { if (panel.contains(event.target)) { error.textContent = ''; sync(); } });
   document.querySelector('#activities-reload').addEventListener('click', load);
+  document.addEventListener('cbc:prefill-activities', (event) => {
+    const ids = Array.isArray(event.detail) ? event.detail : [];
+    prefillIds = [...ids];
+    options.querySelectorAll('input').forEach((input) => { input.checked = ids.includes(input.dataset.activityId); });
+    if (options.children.length) prefillIds = [];
+    sync();
+  });
   document.addEventListener('cbc:authenticated', load);
   document.addEventListener('cbc:logout', () => {
-    requestId++; catalog = null; pending = null; options.replaceChildren();
+    requestId++; catalog = null; pending = null; prefillIds = []; options.replaceChildren();
     document.querySelector('#activities-introduction').textContent = '';
     document.querySelector('#activities-scope').hidden = true;
     reset();
