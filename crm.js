@@ -284,6 +284,7 @@
   $('#refresh-requests').addEventListener('click', () => loadRequests());
   $('#requests-next').addEventListener('click', () => loadRequests(requestPage + 1));
   $('#requests-previous').addEventListener('click', () => loadRequests(requestPage - 1));
+  document.addEventListener('cbc:request-saved', () => loadRequests(1));
   window.addEventListener('hashchange', route);
   document.addEventListener('cbc:visit-saved', refresh);
   window.CBC_CRM = { api, get user() { return user; } };

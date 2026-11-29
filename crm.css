@@ -91,5 +91,31 @@ html{scroll-behavior:smooth}body{min-width:320px;background:var(--crm-surface)}[
 .request-record ul{margin:0;padding-inline-start:22px;line-height:1.6;overflow-wrap:anywhere}
 .request-record dl+h3{margin-top:16px}
 .requests-pages{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.request-heading-actions,.request-form-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.crm-request-dialog{width:min(820px,calc(100% - 28px));max-width:820px}
+.crm-request-form{padding:0 24px 24px}
+.crm-request-step,.crm-request-group,.crm-request-schedule,.crm-request-hours,.crm-request-days{min-width:0;margin:0;padding:0;border:0}
+.crm-request-step>legend{margin-bottom:6px;color:var(--crm-navy);font-size:22px;font-weight:900}
+.crm-request-step>p{color:var(--crm-muted)}
+.crm-request-consent{margin:20px 0;color:var(--crm-muted);font-size:13px;line-height:1.55}
+.crm-request-group{margin:16px 0;padding:4px 16px;border:1px solid var(--crm-border);border-radius:14px}
+.crm-request-group>legend{padding:0 7px;font-weight:900}
+.crm-request-group>div{padding:14px 0}
+.crm-request-group>div+div{border-top:1px solid var(--crm-border)}
+.crm-request-activity{display:flex;align-items:flex-start;gap:9px;font-weight:800;cursor:pointer}
+.crm-request-activity input,.crm-request-consent input{flex:none;width:18px;height:18px;margin-top:2px;accent-color:var(--crm-purple)}
+.crm-request-group>div>p{margin:5px 0 0 27px;color:var(--crm-muted);font-size:14px;line-height:1.5}
+.crm-request-schedule{margin:14px 0 0 27px;padding:14px;border:1px solid #ddd4e4;border-radius:12px;background:#faf7fb}
+.crm-request-hours legend,.crm-request-days legend{margin-bottom:8px;font-size:13px;font-weight:800}
+.crm-request-hours{margin-bottom:14px}
+.crm-request-hour-options,.crm-request-day-options{display:flex;flex-wrap:wrap;gap:8px}
+.crm-request-hour-options label,.crm-request-day-options label{cursor:pointer}
+.crm-request-hour-options input{position:absolute;opacity:0;pointer-events:none}
+.crm-request-hour-options span{display:block;min-width:82px;padding:9px 13px;border:1px solid #a99ab3;border-radius:999px;background:#fff;text-align:center}
+.crm-request-hour-options input:checked+span{border-color:var(--crm-purple);background:var(--crm-purple);color:#fff}
+.crm-request-day-options label{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--crm-border);border-radius:999px;background:#fff}
+.crm-request-day-options input{accent-color:var(--crm-purple)}
+.crm-request-form .request-form-actions{margin-top:18px}
+@media(max-width:640px){.request-heading-actions{width:100%}.request-heading-actions .crm-button{flex:1}.crm-request-form{padding:0 16px 20px}.crm-request-schedule{margin-left:0}.request-form-actions .crm-button{width:100%}}
 @media(min-width:600px) and (max-width:1023px){.crm-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -28,8 +28,8 @@
         <section id="view-visits" class="crm-view" data-view="visits" hidden aria-labelledby="visits-title"><div class="page-heading"><div><p class="eyebrow purple">ESCUCHAR · CONOCER · ACOMPAÑAR</p><h1 id="visits-title">Visitas a clientes</h1><p>Encuentra tus informes de visita inicial o comienza un nuevo registro.</p></div><a class="crm-button primary" href="#new-visit">+ Nueva visita</a></div><div class="list-tools"><label for="visit-search">Buscar visita<input type="search" id="visit-search" placeholder="Persona, zona o responsable" /></label><button class="crm-button secondary" type="button" data-refresh>Actualizar</button></div><p id="visits-count" class="result-count"></p><div id="visit-records" class="record-list" aria-live="polite"></div></section>
         <section id="view-requests" class="crm-view" data-view="requests" hidden aria-labelledby="requests-title">
           <div class="page-heading">
-            <div><h1 id="requests-title">Solicitudes</h1><p>Consulta las actividades, la disponibilidad y los datos de contacto que envían desde el sitio.</p></div>
-            <button id="refresh-requests" class="crm-button secondary" type="button">Actualizar</button>
+            <div><h1 id="requests-title">Solicitudes</h1><p>Consulta las solicitudes recibidas desde el sitio web o registra una nueva desde el CRM.</p></div>
+            <div class="request-heading-actions"><button id="new-request" class="crm-button primary" type="button">+ Nueva solicitud</button><button id="refresh-requests" class="crm-button secondary" type="button">Actualizar</button></div>
           </div>
           <p id="requests-status" class="crm-notice" role="status" hidden></p>
           <div id="request-records" class="record-list"></div>
@@ -101,8 +101,20 @@
       </main><footer class="crm-footer">Con Buena Compañía <span>Bienestar · Acompañamiento · Independencia</span></footer></div>
     </div>
     <dialog id="client-detail" class="client-detail" aria-labelledby="detail-title"><header class="detail-top"><div><p class="eyebrow purple">FICHA DEL CLIENTE · VISITA INICIAL</p><h2 id="detail-title">Información del cliente</h2></div><button type="button" id="close-detail" class="detail-close" aria-label="Cerrar ficha">×</button></header><div id="detail-content"></div></dialog>
+    <dialog id="crm-request-dialog" class="client-detail crm-request-dialog" aria-labelledby="crm-request-title">
+      <header class="detail-top"><div><p class="eyebrow purple">SOLICITUD DE ACOMPAÑAMIENTO</p><h2 id="crm-request-title">Nueva solicitud</h2></div><button type="button" id="close-crm-request" class="detail-close" aria-label="Cerrar nueva solicitud">×</button></header>
+      <p id="crm-request-loading" class="crm-notice" role="status">Cargando el formulario…</p>
+      <form id="crm-request-form" class="crm-request-form" novalidate hidden>
+        <fieldset id="crm-request-details" class="crm-request-step"><legend>1. Información de contacto</legend><p>Registra los mismos datos que se solicitan en la página web.</p>
+          <div class="field-grid"><label>Nombre completo<input name="fullName" type="text" required /></label><label>Correo electrónico<input name="email" type="email" required /></label><label>Celular<input name="phone" type="tel" required /></label><label>Celular alternativo<input name="alternatePhone" type="tel" /></label><label>Departamento<input name="department" list="crm-request-departments" autocomplete="off" required /><datalist id="crm-request-departments"></datalist></label><label>Ciudad o municipio<input name="municipality" list="crm-request-municipalities" autocomplete="off" required /><datalist id="crm-request-municipalities"></datalist></label></div><label class="check-row crm-request-consent"><input name="authorized" type="checkbox" required /><span id="crm-request-notice"></span></label>
+          <p id="crm-request-details-error" class="crm-error" role="alert"></p><div class="request-form-actions"><span></span><button id="crm-request-next" class="crm-button primary" type="button">Continuar</button></div>
+        </fieldset>
+        <fieldset id="crm-request-activities" class="crm-request-step" hidden><legend>2. Actividades y disponibilidad</legend><p>Selecciona cada actividad e indica sus días y las horas al día.</p><div id="crm-request-groups"></div><p id="crm-request-scope" class="notice"></p><p id="crm-request-submit-error" class="crm-error" role="alert"></p><div class="request-form-actions"><button id="crm-request-back" class="crm-button secondary" type="button">Volver a los datos</button><button id="crm-request-save" class="crm-button primary" type="submit">Guardar solicitud</button></div></fieldset>
+      </form>
+    </dialog>
     <script src="/config.js"></script>
-    <script src="/crm.js?v=20261129-2" defer></script>
+    <script src="/crm.js?v=20261129-3" defer></script>
+    <script src="/crm-requests.js?v=20261129-1" defer></script>
     <script src="/emergency-contacts.js" defer></script>
     <script src="/activities.js" defer></script>
     <script src="/privacy-consent.js" defer></script>
