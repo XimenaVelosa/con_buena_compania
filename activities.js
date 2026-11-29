@@ -1,6 +1,6 @@
 (() => {
   const form = document.querySelector('#client-form');
-  const panel = document.querySelector('[data-panel="5"]');
+  const panel = document.querySelector('[data-panel="6"]');
   const options = document.querySelector('#activities-options');
   const status = document.querySelector('#activities-status');
   const error = document.querySelector('#activity-selection-error');
@@ -14,7 +14,7 @@
   let requestId = 0;
   let contactSequence = 0;
   let previousMode = 'pending';
-  let prefillIds = [];
+  let requestedActivities = [];
   const mode = () => modeInputs.find((input) => input.checked)?.value || 'pending';
   const cards = () => [...contacts.querySelectorAll('[data-taxi-contact]')];
   const create = (tag, className = '', text) => {
@@ -23,6 +23,30 @@
     if (text !== undefined) element.textContent = text;
     return element;
   };
+  const normalize = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const requestFor = (activity) => requestedActivities.find((item) =>
+    (item.activityId && item.activityId === activity.id) || normalize(item.title) === normalize(activity.title));
+
+  function applyRequestedActivities() {
+    if (!catalog) return;
+    catalog.activities.forEach((activity) => {
+      const input = options.querySelector(`[data-activity-id="${CSS.escape(activity.id)}"]`);
+      const card = input?.closest('.activity-card');
+      const requested = requestFor(activity);
+      if (!input || !card) return;
+      card.querySelector('.activity-requested')?.remove();
+      card.classList.toggle('from-request', Boolean(requested));
+      if (!requested) return;
+      input.checked = true;
+      const days = Array.isArray(requested.days) ? requested.days.filter(Boolean).join(', ') : '';
+      const hours = requested.hoursPerDay ? `${requested.hoursPerDay} horas al día` : '';
+      const availability = [days, hours].filter(Boolean).join(' · ');
+      const note = create('div', 'activity-requested');
+      note.append(create('strong', '', 'Solicitada desde la web'));
+      if (availability) note.append(create('span', '', availability));
+      card.querySelector('.activity-card-heading').after(note);
+    });
+  }
 
   function readContacts() {
     return cards().map((card) => Object.fromEntries([...card.querySelectorAll('[data-taxi-field]')].map((input) => [input.dataset.taxiField, input.value.trim()])));
@@ -165,11 +189,8 @@
       catalog = result;
       render();
       restore(previous.selection, previous.savedDraft, previous.legacyActivities);
-      if (prefillIds.length) {
-        options.querySelectorAll('input').forEach((input) => { input.checked = prefillIds.includes(input.dataset.activityId); });
-        prefillIds = [];
-        sync();
-      }
+      applyRequestedActivities();
+      sync();
       pending = null;
       status.textContent = 'Selecciona las actividades de interés después de revisar su descripción y sus exclusiones.';
     } catch (exception) {
@@ -204,22 +225,23 @@
   for (const name of ['input', 'change']) form.addEventListener(name, (event) => { if (panel.contains(event.target)) { error.textContent = ''; sync(); } });
   document.querySelector('#activities-reload').addEventListener('click', load);
   document.addEventListener('cbc:prefill-activities', (event) => {
-    const ids = Array.isArray(event.detail) ? event.detail : [];
-    prefillIds = [...ids];
-    options.querySelectorAll('input').forEach((input) => { input.checked = ids.includes(input.dataset.activityId); });
-    if (options.children.length) prefillIds = [];
+    requestedActivities = Array.isArray(event.detail)
+      ? event.detail.map((item) => typeof item === 'string' ? { activityId: item } : item).filter(Boolean)
+      : [];
+    applyRequestedActivities();
     sync();
   });
   document.addEventListener('cbc:authenticated', load);
   document.addEventListener('cbc:logout', () => {
-    requestId++; catalog = null; pending = null; prefillIds = []; options.replaceChildren();
+    requestId++; catalog = null; pending = null; requestedActivities = []; options.replaceChildren();
     document.querySelector('#activities-introduction').textContent = '';
     document.querySelector('#activities-scope').hidden = true;
     reset();
   });
   function reset() {
-    pending = null;
+    pending = null; requestedActivities = [];
     options.querySelectorAll('input').forEach((input) => { input.checked = false; });
+    options.querySelectorAll('.activity-card').forEach((card) => { card.classList.remove('from-request'); card.querySelector('.activity-requested')?.remove(); });
     modeInputs.forEach((input) => { input.checked = false; });
     contacts.replaceChildren(); addContact();
     authorizer.value = ''; authorization.checked = false; error.textContent = '';

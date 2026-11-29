@@ -253,8 +253,8 @@ document.addEventListener('cbc:schedule-visit', (event) => {
   form.elements.knowsVisit.checked = true;
   const requestedSchedule = Array.isArray(request.activityAvailability) ? request.activityAvailability.map((activity) => `${activity.title}: ${activity.days.join(', ')} · ${activity.hoursPerDay} horas al día`).join('\n') : '';
   form.elements.independenceNotes.value = `Interés confirmado desde la solicitud web por ${detail.confirmationMethod || 'medio no registrado'}.${requestedSchedule ? `\nDisponibilidad solicitada:\n${requestedSchedule}` : ''}`;
-  const activityIds = Array.isArray(request.activityAvailability) ? request.activityAvailability.map((activity) => activity.activityId).filter(Boolean) : [];
-  document.dispatchEvent(new CustomEvent('cbc:prefill-activities', { detail: activityIds }));
+  const requestedActivities = Array.isArray(request.activityAvailability) ? request.activityAvailability : [];
+  document.dispatchEvent(new CustomEvent('cbc:prefill-activities', { detail: requestedActivities }));
   setStep(0);
   form.elements.visitLocation.focus();
 });

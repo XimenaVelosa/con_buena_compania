@@ -11,6 +11,10 @@
 .activity-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:24px 0;min-width:0}
 .activity-card{min-width:0;padding:18px;border:1px solid #d5dfea;border-radius:16px;background:white;overflow-wrap:anywhere}
 .activity-card:has(input:checked){border-color:#00aaa8;box-shadow:0 0 0 1px #00aaa820}
+.activity-card.from-request{border-color:#7fcfc7;background:#fbfffe}
+.activity-requested{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#e8f8f4;color:#315f5a;font-size:12px;line-height:1.45}
+.activity-requested strong{color:#087f79}
+.activity-requested span{font-weight:600}
 .activity-card-heading{display:grid;grid-template-columns:30px minmax(0,1fr) 24px;align-items:start;gap:10px}
 .activity-number{display:grid;place-items:center;min-height:30px;background:#f1e7f5;color:#7d2b8b;border-radius:9px;font-size:13px;font-weight:700}
 .activity-card h3{margin:0;font-size:16px;line-height:1.5}
