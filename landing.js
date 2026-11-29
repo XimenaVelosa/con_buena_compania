@@ -65,6 +65,7 @@
   updateSlider();
 
   const commonExclusion = 'El acompañante no puede conducir vehículos ni realizar oficios domésticos, como lavar platos, cocinar, limpiar, lavar o planchar ropa. Estas tareas no se pueden acordar como adicionales.';
+  const medicalCommonExclusion = 'El acompañante no puede conducir vehículos.';
   const transportExclusion = 'Prestar transporte o conducir vehículos para trasladar a la persona o sus artículos. Si se necesita transporte de un tercero, el cliente asume el costo del traslado.';
   const activitiesWithOutings = new Set([
     'medical-appointments', 'shopping-support', 'personal-errands', 'pharmacy-pickup',
@@ -72,7 +73,7 @@
   ]);
   const services = {
     'medical-appointments': {
-      description: 'Apoyo para el agendamiento, recoger al USUARIO en su domicilio, coordinar un medio de transporte, acompañarlo durante el desplazamiento y su permanencia en la institución, apoyarlo con orientación sobre ubicación, turnos y documentos que debe llevar y con trámites básicos, y acompañar su regreso a casa. No incluye procedimientos médicos ni interpretación de diagnósticos.',
+      description: 'Recoger al USUARIO en su domicilio, coordinar un medio de transporte, acompañarlo durante el desplazamiento y su permanencia en la institución, apoyarlo con orientación sobre agendamiento, ubicación, turnos, documentos que debe llevar, trámites básicos y acompañar su regreso a casa. No incluye procedimientos médicos ni interpretación de diagnósticos.',
       exclusions: ['Realizar valoraciones médicas, terapias o procedimientos de enfermería.', 'Interpretar diagnósticos o resultados, formular tratamientos o administrar medicamentos.'],
     },
     'shopping-support': {
@@ -169,7 +170,8 @@
     const exclusions = document.querySelector('#service-dialog-exclusions');
     const items = [...service.exclusions];
     if (activitiesWithOutings.has(link.dataset.service)) items.push(transportExclusion);
-    if (link.dataset.service !== 'family-album') items.push(commonExclusion);
+    if (link.dataset.service === 'medical-appointments') items.push(medicalCommonExclusion);
+    else if (link.dataset.service !== 'family-album') items.push(commonExclusion);
     exclusions.replaceChildren(...items.map((text) => { const item = document.createElement('li'); item.textContent = text; return item; }));
     document.body.classList.add('dialog-open');
     dialog.showModal();
