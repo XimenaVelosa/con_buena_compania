@@ -64,8 +64,7 @@
   window.addEventListener('resize', updateSlider);
   updateSlider();
 
-  const commonExclusion = 'El acompañante no puede conducir vehículos ni realizar oficios domésticos, como lavar platos, cocinar, limpiar, lavar o planchar ropa. Estas tareas no se pueden acordar como adicionales.';
-  const drivingOnlyExclusion = 'El acompañante no puede conducir vehículos.';
+  const commonExclusion = 'El acompañante no puede conducir vehículos.';
   const transportExclusion = 'Prestar transporte o conducir vehículos para trasladar a la persona o sus artículos. Si se necesita transporte de un tercero, el cliente asume el costo del traslado.';
   const activitiesWithOutings = new Set([
     'medical-appointments', 'shopping-support', 'personal-errands', 'pharmacy-pickup',
@@ -170,8 +169,7 @@
     const exclusions = document.querySelector('#service-dialog-exclusions');
     const items = [...service.exclusions];
     if (activitiesWithOutings.has(link.dataset.service) && link.dataset.service !== 'medical-appointments') items.push(transportExclusion);
-    if (link.dataset.service === 'medical-appointments' || link.dataset.service === 'shopping-support') items.push(drivingOnlyExclusion);
-    else if (link.dataset.service !== 'family-album') items.push(commonExclusion);
+    if (link.dataset.service !== 'family-album') items.push(commonExclusion);
     exclusions.replaceChildren(...items.map((text) => { const item = document.createElement('li'); item.textContent = text; return item; }));
     document.body.classList.add('dialog-open');
     dialog.showModal();
