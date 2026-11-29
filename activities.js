@@ -26,9 +26,21 @@
   const normalize = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   const requestFor = (activity) => requestedActivities.find((item) =>
     (item.activityId && item.activityId === activity.id) || normalize(item.title) === normalize(activity.title));
+  const minutes = (value) => {
+    const [hours, mins] = String(value || '').split(':').map(Number);
+    return Number.isFinite(hours) && Number.isFinite(mins) ? (hours * 60) + mins : NaN;
+  };
+  const readTimeRanges = () => [...options.querySelectorAll('.activity-time-range')].map((range) => ({
+    activityId: range.dataset.activityId,
+    days: JSON.parse(range.dataset.days || '[]'),
+    hoursPerDay: Number(range.dataset.hoursPerDay),
+    startTime: range.querySelector('[data-time-start]').value,
+    endTime: range.querySelector('[data-time-end]').value,
+  })).filter((range) => range.startTime || range.endTime);
 
   function applyRequestedActivities() {
     if (!catalog) return;
+    const currentRanges = new Map(readTimeRanges().map((range) => [range.activityId, range]));
     catalog.activities.forEach((activity) => {
       const input = options.querySelector(`[data-activity-id="${CSS.escape(activity.id)}"]`);
       const card = input?.closest('.activity-card');
@@ -44,7 +56,24 @@
       const note = create('div', 'activity-requested');
       note.append(create('strong', '', 'Solicitada desde la web'));
       if (availability) note.append(create('span', '', availability));
+      const range = create('fieldset', 'activity-time-range');
+      range.dataset.activityId = activity.id;
+      range.dataset.days = JSON.stringify(Array.isArray(requested.days) ? requested.days : []);
+      range.dataset.hoursPerDay = String(requested.hoursPerDay || '');
+      const legend = create('legend', '', `¿De qué hora a qué hora serían las ${requested.hoursPerDay || ''} horas?`);
+      const fields = create('div', 'activity-time-fields');
+      const saved = currentRanges.get(activity.id);
+      for (const [key, label] of [['start', 'Desde'], ['end', 'Hasta']]) {
+        const field = create('label', '', label);
+        const time = create('input');
+        time.type = 'time';
+        time.dataset[key === 'start' ? 'timeStart' : 'timeEnd'] = '';
+        time.value = saved?.[`${key}Time`] || '';
+        field.append(time); fields.append(field);
+      }
+      range.append(legend, fields);
       card.querySelector('.activity-card-heading').after(note);
+      note.after(range);
     });
   }
 
@@ -112,6 +141,7 @@
     return {
       catalogVersion: catalog?.version || '', catalogHash: catalog?.hash || '',
       selectedIds: [...options.querySelectorAll('input:checked')].map((input) => input.dataset.activityId),
+      timeRanges: readTimeRanges(),
       transportMode: mode(),
       taxiContacts: mode() === 'trusted-taxi' ? readContacts() : [],
       taxiCoordinationAuthorized: mode() === 'authorize-taxi' && authorization.checked,
@@ -121,7 +151,7 @@
 
   function draft() {
     if (!catalog && pending) return { ...pending.savedDraft, selection: pending.selection || pending.savedDraft?.selection, legacyActivities: pending.legacyActivities };
-    return { transportMode: mode(), taxiContacts: readContacts(), authorizationChecked: authorization.checked, authorizationName: authorizer.value };
+    return { transportMode: mode(), taxiContacts: readContacts(), authorizationChecked: authorization.checked, authorizationName: authorizer.value, requestedActivities, timeRanges: readTimeRanges() };
   }
 
   function restore(selection, savedDraft, legacyActivities) {
@@ -131,6 +161,17 @@
     const current = selection?.catalogVersion === catalog.version && selection?.catalogHash === catalog.hash;
     const ids = current && Array.isArray(selection.selectedIds) ? selection.selectedIds : [];
     options.querySelectorAll('input').forEach((input) => { input.checked = ids.includes(input.dataset.activityId); });
+    if (Array.isArray(savedDraft?.requestedActivities)) requestedActivities = savedDraft.requestedActivities;
+    applyRequestedActivities();
+    const savedRanges = Array.isArray(selection?.timeRanges) ? selection.timeRanges : savedDraft?.timeRanges;
+    if (Array.isArray(savedRanges)) {
+      savedRanges.forEach((saved) => {
+        const range = options.querySelector(`.activity-time-range[data-activity-id="${CSS.escape(saved.activityId || '')}"]`);
+        if (!range) return;
+        range.querySelector('[data-time-start]').value = saved.startTime || '';
+        range.querySelector('[data-time-end]').value = saved.endTime || '';
+      });
+    }
     const savedMode = savedDraft?.transportMode || selection?.transportMode;
     modeInputs.forEach((input) => { input.checked = modes.includes(savedMode) && input.value === savedMode; });
     let oldSelections = [];
@@ -204,6 +245,15 @@
     error.textContent = '';
     if (!catalog) { error.textContent = 'Carga y revisa las actividades antes de continuar.'; document.querySelector('#activities-reload').focus(); return false; }
     const selection = serialize();
+    for (const range of options.querySelectorAll('.activity-time-range')) {
+      const start = range.querySelector('[data-time-start]');
+      const end = range.querySelector('[data-time-end]');
+      const expected = Number(range.dataset.hoursPerDay);
+      if (!start.value || !end.value) { error.textContent = 'Pregunta y registra la hora de inicio y de finalización de cada actividad solicitada.'; (start.value ? end : start).focus(); return false; }
+      const duration = minutes(end.value) - minutes(start.value);
+      if (duration <= 0) { error.textContent = 'La hora de finalización debe ser posterior a la hora de inicio.'; end.focus(); return false; }
+      if (Number.isFinite(expected) && duration !== expected * 60) { error.textContent = `La franja debe tener exactamente ${expected} horas, según la solicitud.`; end.focus(); return false; }
+    }
     if (selection.selectedIds.length && selection.transportMode === 'pending') { error.textContent = 'Indica cómo se resolverán los traslados de las actividades de interés.'; modeInputs[0].focus(); return false; }
     if (selection.transportMode === 'trusted-taxi') {
       for (const card of cards()) {

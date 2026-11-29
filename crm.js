@@ -258,6 +258,8 @@
     const lines = [`Versión de las actividades: ${data.catalogVersion || 'Sin registrar'}`];
     for (const activity of data.selectedActivities) {
       lines.push('', activity.title || '', activity.description || '', 'No incluye ni se permite:', ...(Array.isArray(activity.exclusions) ? activity.exclusions.map((item) => `• ${item}`) : []));
+      const range = Array.isArray(data.timeRanges) ? data.timeRanges.find((item) => item.activityId === activity.id) : null;
+      if (range) lines.push(`Disponibilidad: ${(range.days || []).join(', ')} · ${range.hoursPerDay} horas al día`, `Franja acordada: ${range.startTime} a ${range.endTime}`);
     }
     if (data.scopeNotice) lines.push('', 'Condiciones de todas las actividades:', data.scopeNotice);
     const modes = { 'trusted-taxi': 'Cuenta con taxi de confianza', 'authorize-taxi': 'Autoriza buscar y coordinar un taxi de un tercero', 'not-needed': 'Actividad en casa o traslado resuelto por la persona', pending: 'Por definir' };

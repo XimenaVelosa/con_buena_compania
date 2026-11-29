@@ -15,6 +15,12 @@
 .activity-requested{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#e8f8f4;color:#315f5a;font-size:12px;line-height:1.45}
 .activity-requested strong{color:#087f79}
 .activity-requested span{font-weight:600}
+.activity-time-range{margin:10px 0 0;padding:12px;border:1px solid #b9ddd8;border-radius:10px;background:#f5fcfa}
+.activity-time-range legend{padding:0 5px;color:#315f5a;font-size:12px;font-weight:700}
+.activity-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.activity-time-fields label{display:grid;gap:5px;color:#52617d;font-size:12px;font-weight:700}
+.activity-time-fields input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid #b9c9d8;border-radius:9px;background:#fff;color:#142957;font:inherit}
+.activity-time-fields input:focus{border-color:#00aaa8;outline:0;box-shadow:0 0 0 3px #00aaa820}
 .activity-card-heading{display:grid;grid-template-columns:30px minmax(0,1fr) 24px;align-items:start;gap:10px}
 .activity-number{display:grid;place-items:center;min-height:30px;background:#f1e7f5;color:#7d2b8b;border-radius:9px;font-size:13px;font-weight:700}
 .activity-card h3{margin:0;font-size:16px;line-height:1.5}
