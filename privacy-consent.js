@@ -26,6 +26,14 @@
     return null;
   }
 
+  function reuseUserDetails() {
+    if (role.value !== 'titular') return;
+    const personName = form.elements.namedItem('fullName');
+    const personPhone = form.elements.namedItem('phone');
+    if (personName) personName.value = signer.value.trim();
+    if (personPhone) personPhone.value = phone.value.trim();
+  }
+
   function allowed() {
     return Boolean(notice && personal.checked && truth.checked && sensitiveDecision() !== null && signer.value.trim().length >= 2 && idNumber.value.trim().length >= 4 && email.validity.valid && email.value.trim() && phone.value.trim().length >= 7 && city.value.trim().length >= 2 && authorizationDate.value && ['titular', 'representante'].includes(role.value) && (role.value !== 'representante' || basis.value.trim().length >= 10));
   }
@@ -36,6 +44,7 @@
 
   function sync() {
     document.querySelector('#privacy-basis-group').hidden = role.value !== 'representante';
+    reuseUserDetails();
     personal.disabled = truth.disabled = sensitiveYes.disabled = sensitiveNo.disabled = !notice;
     signer.disabled = idNumber.disabled = email.disabled = phone.disabled = city.disabled = authorizationDate.disabled = role.disabled = basis.disabled = !notice;
     const basic = allowed();
@@ -160,7 +169,7 @@
   document.addEventListener('cbc:authenticated', load);
   document.addEventListener('cbc:logout', () => { requestId++; notice = null; reset(); });
   form.querySelectorAll('[data-edit-privacy]').forEach((button) => button.addEventListener('click', () => document.dispatchEvent(new Event('cbc:edit-authorization'))));
-  window.CBC_PRIVACY = { allowed, validate, serialize, restore, reset, sync, sensitiveFields };
+  window.CBC_PRIVACY = { allowed, validate, serialize, restore, reset, sync, sensitiveFields, reuseUserDetails };
   authorizationDate.value = new Date().toLocaleDateString('en-CA');
   sync();
 })();
