@@ -47,6 +47,7 @@
       const requested = requestFor(activity);
       if (!input || !card) return;
       card.querySelector('.activity-requested')?.remove();
+      card.querySelectorAll('.activity-time-range').forEach((range) => range.remove());
       card.classList.toggle('from-request', Boolean(requested));
       if (!requested) return;
       input.checked = true;
