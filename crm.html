@@ -7,7 +7,7 @@
     <title>Con Buena Compañía · CRM</title>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/crm.css" />
+    <link rel="stylesheet" href="/crm.css?v=20261129-1" />
   </head>
   <body>
     <a class="skip-link" href="#crm-content">Ir al contenido</a>
@@ -106,7 +106,7 @@
       <p id="crm-request-loading" class="crm-notice" role="status">Cargando el formulario…</p>
       <form id="crm-request-form" class="crm-request-form" novalidate hidden>
         <fieldset id="crm-request-details" class="crm-request-step"><legend>1. Información de contacto</legend><p>Registra los mismos datos que se solicitan en la página web.</p>
-          <div class="field-grid"><label>Nombre completo<input name="fullName" type="text" required /></label><label>Correo electrónico<input name="email" type="email" required /></label><label>Celular<input name="phone" type="tel" required /></label><label>Celular alternativo<input name="alternatePhone" type="tel" /></label><label>Departamento<input name="department" list="crm-request-departments" autocomplete="off" required /><datalist id="crm-request-departments"></datalist></label><label>Ciudad o municipio<input name="municipality" list="crm-request-municipalities" autocomplete="off" required /><datalist id="crm-request-municipalities"></datalist></label></div><label class="check-row crm-request-consent"><input name="authorized" type="checkbox" required /><span id="crm-request-notice"></span></label>
+          <div class="field-grid"><label>Nombre completo<input name="fullName" type="text" required /></label><label>Correo electrónico<input name="email" type="email" required /></label><label>Celular<input name="phone" type="tel" required /></label><label>Celular alternativo<input name="alternatePhone" type="tel" /></label><label>Departamento<input name="department" type="text" list="crm-request-departments" autocomplete="off" required /><datalist id="crm-request-departments"></datalist></label><label>Ciudad o municipio<input name="municipality" type="text" list="crm-request-municipalities" autocomplete="off" required /><datalist id="crm-request-municipalities"></datalist></label></div><label class="check-row crm-request-consent"><input name="authorized" type="checkbox" required /><span id="crm-request-notice"></span></label>
           <p id="crm-request-details-error" class="crm-error" role="alert"></p><div class="request-form-actions"><span></span><button id="crm-request-next" class="crm-button primary" type="button">Continuar</button></div>
         </fieldset>
         <fieldset id="crm-request-activities" class="crm-request-step" hidden><legend>2. Actividades y disponibilidad</legend><p>Selecciona cada actividad e indica sus días y las horas al día.</p><div id="crm-request-groups"></div><p id="crm-request-scope" class="notice"></p><p id="crm-request-submit-error" class="crm-error" role="alert"></p><div class="request-form-actions"><button id="crm-request-back" class="crm-button secondary" type="button">Volver a los datos</button><button id="crm-request-save" class="crm-button primary" type="submit">Guardar solicitud</button></div></fieldset>
