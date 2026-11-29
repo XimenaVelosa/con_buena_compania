@@ -216,8 +216,9 @@
     ['05 · Movilidad', [['mobilityNeeds', 'Movilidad y apoyos'], ['mobilityNotes', 'Observaciones']]],
     ['06 · Visión y audición', [['visionHearingNeeds', 'Condiciones y apoyos'], ['visionHearingNotes', 'Riesgos y observaciones']]],
     ['07 · Actividades que le interesaría contratar', [['independentActivities', 'Actividades de interés'], ['independenceNotes', 'Observaciones sobre las actividades'], ['activityPreferences', 'Alcance, exclusiones y coordinación de taxi']]],
-    ['08 · Entorno y seguridad', [['homeAccessConditions', 'Condiciones del entorno'], ['medicationSupport', 'Medicamentos y procedimientos'], ['personalCareSupport', 'Cuidado personal'], ['homeSafetyNotes', 'Seguridad'], ['homeSafetyConditions', 'Condiciones especiales']]],
-    ['09 · Cierre', [['outingConditions', 'Condiciones para salidas'], ['transportPlan', 'Transporte'], ['emergencyContacts', 'Contactos de emergencia'], ['preferences', 'Preferencias'], ['visitConclusion', 'Conclusión'], ['recommendedServices', 'Servicios recomendados'], ['nextContact', 'Próximo contacto'], ['finalNotes', 'Observaciones finales']]],
+    ['08 · Preferencias y afinidades', [['preferences', 'Pasatiempos y temas de conversación']]],
+    ['09 · Entorno y seguridad', [['homeAccessConditions', 'Condiciones del entorno'], ['medicationSupport', 'Medicamentos y procedimientos'], ['personalCareSupport', 'Cuidado personal'], ['homeSafetyNotes', 'Seguridad'], ['homeSafetyConditions', 'Condiciones especiales']]],
+    ['10 · Cierre', [['outingConditions', 'Condiciones para salidas'], ['transportPlan', 'Transporte'], ['emergencyContacts', 'Contactos de emergencia'], ['visitConclusion', 'Conclusión'], ['recommendedServices', 'Servicios recomendados'], ['nextContact', 'Próximo contacto'], ['finalNotes', 'Observaciones finales']]],
   ];
 
   function authorizationText(value) {

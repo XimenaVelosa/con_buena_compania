@@ -1,6 +1,19 @@
 const form = document.querySelector('#client-form');
+const activitiesProgress = document.querySelector('.progress-step[data-step="6"]');
+const preferencesProgress = document.createElement('button');
+preferencesProgress.type = 'button';
+preferencesProgress.className = 'progress-step';
+preferencesProgress.innerHTML = '<span>08</span><small>Preferencias</small>';
+activitiesProgress.after(preferencesProgress);
 const panels = [...document.querySelectorAll('[data-panel]')];
 const steps = [...document.querySelectorAll('.progress-step')];
+panels.forEach((panel, index) => {
+  panel.dataset.panel = String(index);
+  const number = panel.querySelector('.section-number');
+  if (number) number.textContent = String(index + 1).padStart(2, '0');
+});
+steps.forEach((step, index) => { step.dataset.step = String(index); step.querySelector('span').textContent = String(index + 1).padStart(2, '0'); });
+form.querySelector('textarea[name="preferences"]')?.closest('label')?.remove();
 const progressFill = document.querySelector('#progress-line-fill');
 const backButton = document.querySelector('#back-button');
 const nextButton = document.querySelector('#next-button');
@@ -10,7 +23,7 @@ const successMessage = document.querySelector('#success-message');
 const locationButton = document.querySelector('#location-button');
 const locationStatus = document.querySelector('#location-status');
 const draftKey = () => `cbc-client-draft:${window.CBC_CRM?.user?.id || 'pending'}`;
-const multiSelectFields = ['mobilityNeeds', 'visionHearingNeeds', 'independentActivities', 'homeAccessConditions'];
+const multiSelectFields = ['mobilityNeeds', 'visionHearingNeeds', 'independentActivities', 'preferences', 'homeAccessConditions'];
 let currentStep = 0;
 
 function bindLocation(locationField, locationButton, locationStatus, includeVisitCoordinates) {
@@ -156,7 +169,7 @@ function setStep(step) {
   if (step > 1 && !window.CBC_PRIVACY.allowed()) step = 1;
   if (step === 2) prefillResidenceAddress();
   if (step === 5) window.CBC_ACTIVITIES.sync();
-  if (step === 7) window.CBC_EMERGENCY.sync();
+  if (step === 9) window.CBC_EMERGENCY.sync();
   window.CBC_PRIVACY.sync();
   currentStep = step;
   panels.forEach((panel, index) => panel.classList.toggle('active', index === step));
