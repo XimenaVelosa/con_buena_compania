@@ -491,7 +491,11 @@
     const target = document.getElementById(link.dataset.reportSection);
     if (!target) return;
     dialog.querySelectorAll('[data-report-section]').forEach((item) => item.classList.toggle('active', item === link));
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const header = dialog.querySelector('.client-detail-header');
+    const dialogTop = dialog.getBoundingClientRect().top;
+    const targetTop = target.getBoundingClientRect().top;
+    const top = dialog.scrollTop + targetTop - dialogTop - (header?.offsetHeight || 0) - 16;
+    dialog.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   });
   document.addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-service-order-form]');
