@@ -9,6 +9,7 @@
   let requestPage = 1;
   let requestRecords = [];
   let scheduledRequest = null;
+  let quotationPrintTitle = 'Cotización 1';
   const dialog = $('#client-detail');
   const scheduleVisitDialog = $('#schedule-visit-dialog');
   const quotationDialog = $('#quotation-dialog');
@@ -221,6 +222,7 @@
       const contractorId = client.payerName ? client.guardianIdNumber : authorization.idNumber;
       const contractorPhone = client.payerName ? client.guardianPhone : client.phone;
       const formalSupport = authorization.signerRole === 'representante';
+      quotationPrintTitle = `${String(client.fullName || 'Cliente').replace(/[\\/:*?"<>|]/g, '-')} - Cotización 1`;
       const quoteNumber = `CBC-${String(client.createdAt || new Date().toISOString()).slice(0, 10).replaceAll('-', '')}-${String(client.id).slice(0, 6).toUpperCase()}`;
       const rows = services.map((service, index) => `<tr><td>${escape(service.title)}</td><td>${escape(service.hours || 'Por definir')}</td><td>${escape(service.days.length ? service.days.join(', ') : 'Por definir')}</td><td><label class="sr-only" for="quote-rate-${index}">Valor por hora</label><input id="quote-rate-${index}" data-quote-rate type="number" min="0" step="1000" data-hours="${escape(service.hours || 0)}" data-frequency="${service.days.length || 1}" placeholder="$ 0" /></td><td data-quote-row-total>$ 0</td></tr>`).join('');
       $('#quotation-content').innerHTML = `<img class="quotation-watermark" src="/brand-logo.png" alt="" aria-hidden="true" /><div class="quotation-heading"><div class="quotation-brand"><div><strong>ANEXO 1</strong><h1>Cotización comercial y orden de servicio</h1></div></div><dl><div><dt>Cotización No.</dt><dd>${escape(quoteNumber)}</dd></div><div><dt>Fecha</dt><dd>${escape(date(new Date().toISOString()))}</dd></div><div><dt>Vigencia</dt><dd>15 días calendario</dd></div></dl></div>
@@ -390,7 +392,13 @@
   $('#cancel-schedule-visit').addEventListener('click', closeVisitSchedule);
   scheduleVisitDialog.addEventListener('close', () => { scheduledRequest = null; });
   $('#close-quotation').addEventListener('click', () => quotationDialog.close());
-  $('#print-quotation').addEventListener('click', () => window.print());
+  $('#print-quotation').addEventListener('click', () => {
+    const previousTitle = document.title;
+    document.title = quotationPrintTitle;
+    const restoreTitle = () => { document.title = previousTitle; window.removeEventListener('afterprint', restoreTitle); };
+    window.addEventListener('afterprint', restoreTitle);
+    window.print();
+  });
   $('#quotation-content').addEventListener('input', (event) => { if (event.target.matches('[data-quote-rate]')) updateQuotationTotal(); });
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-quotation-client]');
