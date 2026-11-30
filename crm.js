@@ -151,7 +151,7 @@
       : record.scheduledVisit
       ? `<span class="request-scheduled-badge" title="Visita agendada para el ${escape(date(record.scheduledVisit.visitDate))}">Agendada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-request="${escape(record.id)}">Ver cotización</button>`
       : record.quotation
-      ? `<span class="request-scheduled-badge completed">Cotización guardada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-request="${escape(record.id)}">Ver cotización</button><button type="button" class="crm-button schedule-secondary" data-schedule-request="${escape(record.id)}">Agendar visita</button>`
+      ? `<button type="button" class="request-saved-quotation-link" data-quotation-request="${escape(record.id)}">Cotización guardada ✓</button><button type="button" class="crm-button schedule-secondary" data-schedule-request="${escape(record.id)}">Agendar visita</button>`
       : `<button type="button" class="crm-button schedule-secondary" data-quotation-request="${escape(record.id)}">Crear cotización</button>`;
     return `<details class="request-record"><summary><div class="request-summary-main"><div class="request-summary-identity"><strong>${escape(record.fullName)}</strong><span class="request-expand-hint">Ver información</span></div><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></div><div class="request-summary-actions">${action}</div></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
   }
