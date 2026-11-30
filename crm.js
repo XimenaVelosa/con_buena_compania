@@ -147,7 +147,7 @@
       ? record.activityAvailability.map((activity) => `<li><strong>${escape(activity.title)}</strong> — ${escape(activity.days.join(', '))} · ${escape(activity.hoursPerDay)} horas al día</li>`).join('')
       : record.activities.map((activity) => `<li>${escape(activity)} — ${escape(record.days.join(', '))} · ${escape(record.hoursPerDay)} horas al día</li>`).join('');
     const action = record.scheduledVisit?.status === 'completed'
-      ? `<span class="request-scheduled-badge completed">Visita realizada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-client="${escape(record.scheduledVisit.clientId)}" data-quotation-request="${escape(record.id)}">Ver cotización</button>`
+      ? `<button type="button" class="request-saved-quotation-link" data-quotation-client="${escape(record.scheduledVisit.clientId)}" data-quotation-request="${escape(record.id)}">Cotización guardada ✓</button><span class="request-scheduled-badge completed">Visita realizada ✓</span>`
       : record.scheduledVisit
       ? `<span class="request-scheduled-badge" title="Visita agendada para el ${escape(date(record.scheduledVisit.visitDate))}">Agendada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-request="${escape(record.id)}">Ver cotización</button>`
       : record.quotation
