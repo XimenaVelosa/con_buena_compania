@@ -14,7 +14,8 @@ module.exports = async function handler(request, response) {
   const crmRoute = /^\/(?:auth\/(?:login|logout|session)|clients(?:\/(?:privacy-notice|activity-options|[a-f0-9-]{36}))?)$/.test(path)
     && ['GET', 'POST'].includes(request.method);
   const serviceOrderRoute = /^\/clients\/[a-f0-9-]{36}\/service-orders$/.test(path) && request.method === 'POST';
-  if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute) {
+  const usersRoute = path === '/users' && ['GET', 'POST'].includes(request.method);
+  if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute && !usersRoute) {
     response.status(404).json({ message: 'Ruta no disponible.' }); return;
   }
   if (['POST', 'DELETE'].includes(request.method) && request.headers['x-crm-request'] !== '1') {

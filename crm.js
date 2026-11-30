@@ -15,7 +15,7 @@
   const dialog = $('#client-detail');
   const scheduleVisitDialog = $('#schedule-visit-dialog');
   const quotationDialog = $('#quotation-dialog');
-  const knownRoutes = ['home', 'clients', 'visits', 'requests', 'new-visit'];
+  const knownRoutes = ['home', 'clients', 'visits', 'requests', 'users', 'new-visit'];
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const plain = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -50,6 +50,7 @@
     requestPage = 1;
     dialog.close();
     $('#crm-app').hidden = true;
+    $('#companion-app').hidden = true;
     $('#login-screen').hidden = false;
     $('#login-error').textContent = message;
     $('#client-search').value = '';
@@ -61,14 +62,22 @@
 
   async function enter(account) {
     if (account.mustChangePassword) {
-      lock('El administrador debe actualizar la contraseña de esta cuenta para habilitar el acceso.');
+      lock('La contraseña de esta cuenta debe actualizarse antes de ingresar.');
       return;
     }
     user = account;
     $('#login-form').reset();
     $('#login-screen').hidden = true;
+    if (user.role === 'companion') {
+      $('#crm-app').hidden = true;
+      $('#companion-name').textContent = user.displayName;
+      $('#companion-app').hidden = false;
+      return;
+    }
+    $('#companion-app').hidden = true;
     $('#crm-app').hidden = false;
     $('#admin-name').textContent = user.displayName;
+    $('#admin-role').textContent = 'Administrador';
     $('.admin-avatar').textContent = user.displayName.charAt(0).toUpperCase();
     notice('');
     document.dispatchEvent(new CustomEvent('cbc:authenticated', { detail: user }));
@@ -279,9 +288,23 @@
       if (link.dataset.route === (selected === 'new-visit' ? 'visits' : selected)) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.title = `${{ home: 'Inicio', clients: 'Clientes', visits: 'Visitas', requests: 'Solicitudes', 'new-visit': 'Nueva visita' }[selected]} · Con Buena Compañía`;
+    document.title = `${{ home: 'Inicio', clients: 'Clientes', visits: 'Visitas', requests: 'Solicitudes', users: 'Usuarios', 'new-visit': 'Nueva visita' }[selected]} · Con Buena Compañía`;
     if (selected === 'new-visit') document.dispatchEvent(new Event('cbc:open-visit'));
     if (selected === 'requests') loadRequests();
+    if (selected === 'users') loadUsers();
+  }
+
+  async function loadUsers() {
+    if (!user || user.role !== 'admin') return;
+    const status = $('#users-status');
+    status.textContent = 'Cargando usuarios…';
+    $('#refresh-users').disabled = true;
+    try {
+      const users = await api('/users');
+      $('#users-list').innerHTML = users.length ? users.map((account) => `<article class="user-row"><span class="person-avatar ${account.role === 'admin' ? 'purple-bg' : 'teal-bg'}" aria-hidden="true">${escape(account.displayName.charAt(0).toUpperCase())}</span><div><strong>${escape(account.displayName)}</strong><span>@${escape(account.username)}</span></div><span class="user-role-badge ${escape(account.role)}">${account.role === 'admin' ? 'Administrador' : 'Acompañante'}</span></article>`).join('') : '<div class="empty-state">No hay usuarios registrados.</div>';
+      status.textContent = `${users.length} usuario${users.length === 1 ? '' : 's'} registrado${users.length === 1 ? '' : 's'}`;
+    } catch (error) { status.textContent = error.message; }
+    finally { $('#refresh-users').disabled = false; }
   }
 
   const sections = [
@@ -473,6 +496,33 @@
     catch (error) { notice(error.message); }
   }
   $('#logout-button').addEventListener('click', logout);
+  $('#companion-logout').addEventListener('click', logout);
+  $('#toggle-new-user-password').addEventListener('click', () => {
+    const input = $('#new-user-password');
+    input.type = input.type === 'password' ? 'text' : 'password';
+    $('#toggle-new-user-password').textContent = input.type === 'password' ? 'Ver' : 'Ocultar';
+  });
+  $('#refresh-users').addEventListener('click', loadUsers);
+  $('#user-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const button = $('#create-user-button');
+    const error = $('#user-form-error');
+    const data = new FormData(form);
+    button.disabled = true;
+    button.textContent = 'Creando…';
+    error.textContent = '';
+    try {
+      await api('/users', { method: 'POST', body: JSON.stringify({ displayName: data.get('displayName'), username: data.get('username'), password: data.get('password'), role: data.get('role') }) });
+      form.reset();
+      $('#new-user-password').type = 'password';
+      $('#toggle-new-user-password').textContent = 'Ver';
+      await loadUsers();
+      notice('Usuario creado correctamente.');
+    } catch (submitError) { error.textContent = submitError.message; }
+    finally { button.disabled = false; button.textContent = 'Crear usuario'; }
+  });
   $('#close-detail').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { detailId = null; $('#detail-content').replaceChildren(); });
   document.addEventListener('click', (event) => { const button = event.target.closest('[data-detail]'); if (button) openDetail(button.dataset.detail); });
