@@ -149,8 +149,10 @@
     const action = record.scheduledVisit?.status === 'completed'
       ? `<span class="request-scheduled-badge completed">Visita realizada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-client="${escape(record.scheduledVisit.clientId)}" data-quotation-request="${escape(record.id)}">Ver cotización</button>`
       : record.scheduledVisit
-      ? `<span class="request-scheduled-badge" title="Visita agendada para el ${escape(date(record.scheduledVisit.visitDate))}">Agendada ✓</span>`
-      : `<button type="button" class="crm-button schedule-secondary" data-schedule-request="${escape(record.id)}">Agendar visita</button>`;
+      ? `<span class="request-scheduled-badge" title="Visita agendada para el ${escape(date(record.scheduledVisit.visitDate))}">Agendada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-request="${escape(record.id)}">Ver cotización</button>`
+      : record.quotation
+      ? `<span class="request-scheduled-badge completed">Cotización guardada ✓</span><button type="button" class="crm-button schedule-secondary" data-quotation-request="${escape(record.id)}">Ver cotización</button><button type="button" class="crm-button schedule-secondary" data-schedule-request="${escape(record.id)}">Agendar visita</button>`
+      : `<button type="button" class="crm-button schedule-secondary" data-quotation-request="${escape(record.id)}">Crear cotización</button>`;
     return `<details class="request-record"><summary><div class="request-summary-main"><div class="request-summary-identity"><strong>${escape(record.fullName)}</strong><span class="request-expand-hint">Ver información</span></div><span>${escape(record.municipality)}, ${escape(record.department)} · ${escape(date(record.createdAt))}</span></div><div class="request-summary-actions">${action}</div></summary><div class="detail-section"><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl><h3>Actividades y disponibilidad</h3><ul>${availability}</ul></div></details>`;
   }
 
@@ -208,9 +210,13 @@
 
   async function openQuotation(clientId, requestId) {
     const sourceRequest = scheduledVisits.find((item) => item.id === requestId) || requestRecords.find((item) => item.id === requestId);
-    if (!clientId || !sourceRequest) return notice('No encontramos la información asociada a la cotización.');
+    if (!sourceRequest) return notice('No encontramos la información asociada a la cotización.');
     try {
-      const client = await api(`/clients/${encodeURIComponent(clientId)}`);
+      const client = clientId ? await api(`/clients/${encodeURIComponent(clientId)}`) : {
+        id: null, fullName: sourceRequest.fullName, phone: sourceRequest.phone,
+        requesterName: sourceRequest.fullName, createdAt: sourceRequest.createdAt,
+        address: `${sourceRequest.municipality}, ${sourceRequest.department}`,
+      };
       const authorization = parseJson(client.dataAuthorization);
       const preferences = parseJson(client.activityPreferences, { selectedActivities: [], timeRanges: [] });
       const ranges = Array.isArray(preferences.timeRanges) ? preferences.timeRanges : [];
@@ -226,8 +232,8 @@
       const formalSupport = authorization.signerRole === 'representante';
       quotationPrintTitle = `${String(client.fullName || 'Cliente').replace(/[\\/:*?"<>|]/g, '-')} - Cotización 1`;
       quotationRequestId = sourceRequest.id;
-      quotationClientId = client.id;
-      const quoteNumber = `CBC-${String(client.createdAt || new Date().toISOString()).slice(0, 10).replaceAll('-', '')}-${String(client.id).slice(0, 6).toUpperCase()}`;
+      quotationClientId = client.id || null;
+      const quoteNumber = `CBC-${String(client.createdAt || new Date().toISOString()).slice(0, 10).replaceAll('-', '')}-${String(client.id || sourceRequest.id).slice(0, 6).toUpperCase()}`;
       const savedItems = Array.isArray(sourceRequest.quotation?.items) ? sourceRequest.quotation.items : [];
       const rows = services.map((service, index) => `<tr><td>${escape(service.title)}</td><td>${escape(service.hours || 'Por definir')}</td><td>${escape(service.days.length ? service.days.join(', ') : 'Por definir')}</td><td><input id="quote-rate-${index}" data-quote-rate aria-label="Valor por hora de ${escape(service.title)}" type="number" min="0" step="1000" value="${escape(savedItems[index]?.hourlyRate || '')}" data-hours="${escape(service.hours || 0)}" data-frequency="${service.days.length || 1}" placeholder="$ 0" /></td><td data-quote-row-total>$ 0</td></tr>`).join('');
       $('#quotation-content').innerHTML = `<img class="quotation-watermark" src="/brand-logo.png" alt="" aria-hidden="true" /><div class="quotation-heading"><div class="quotation-brand"><div><strong>ANEXO 1</strong><h1>Cotización comercial y orden de servicio</h1></div></div><dl><div><dt>Cotización No.</dt><dd>${escape(quoteNumber)}</dd></div><div><dt>Fecha</dt><dd>${escape(date(new Date().toISOString()))}</dd></div><div><dt>Vigencia</dt><dd>15 días calendario</dd></div></dl></div>
@@ -406,13 +412,14 @@
       const hourlyRate = Number(input.value) || 0;
       return { title: input.closest('tr').querySelector('td').textContent.trim(), hours, frequency, hourlyRate, total: hours * frequency * hourlyRate };
     });
-    if (!quotationRequestId || !quotationClientId || items.some((item) => item.hourlyRate <= 0)) return notice('Ingresa un valor por hora válido para cada servicio antes de guardar el PDF.');
+    if (!quotationRequestId || items.some((item) => item.hourlyRate <= 0)) return notice('Ingresa un valor por hora válido para cada servicio antes de guardar el PDF.');
     button.disabled = true;
     button.textContent = 'Guardando…';
     try {
-      const result = await api(`/service-requests/${encodeURIComponent(quotationRequestId)}/quotation`, { method: 'POST', body: JSON.stringify({ clientId: quotationClientId, items }) });
+      const result = await api(`/service-requests/${encodeURIComponent(quotationRequestId)}/quotation`, { method: 'POST', body: JSON.stringify({ ...(quotationClientId ? { clientId: quotationClientId } : {}), items }) });
       const sourceRequest = scheduledVisits.find((item) => item.id === quotationRequestId) || requestRecords.find((item) => item.id === quotationRequestId);
       if (sourceRequest) sourceRequest.quotation = result.quotation;
+      loadRequests(requestPage);
       const previousTitle = document.title;
       document.title = quotationPrintTitle;
       const restoreTitle = () => { document.title = previousTitle; window.removeEventListener('afterprint', restoreTitle); };
