@@ -82,9 +82,16 @@
     return match ? `${match[3]}/${match[2]}/${match[1]}` : String(value);
   }
 
+  function quotationLink(request, clientId = '') {
+    if (!request?.quotation) return '';
+    const quote = request.quotation;
+    const approved = Boolean(quote.approved && quote.approvalDate && quote.approvedBy && quote.approvalMethod);
+    return `<button type="button" class="request-saved-quotation-link"${clientId ? ` data-quotation-client="${escape(clientId)}"` : ''} data-quotation-request="${escape(request.id)}">${approved ? 'Cotización aprobada ✓' : 'Cotización guardada ✓'}</button>`;
+  }
+
   function recordCard(record, visit = false, completedRequest = null) {
     const initials = String(record.fullName || '?').trim().split(/\s+/).slice(0, 2).map((name) => name.charAt(0)).join('').toUpperCase();
-    const quote = completedRequest ? `<button type="button" class="crm-button schedule-secondary" data-quotation-client="${escape(record.id)}" data-quotation-request="${escape(completedRequest.id)}">Ver cotización</button>` : '';
+    const quote = quotationLink(completedRequest, record.id);
     const status = completedRequest ? '<span class="visit-status completed">Visita realizada ✓</span>' : '';
     return `<article class="record-card"><div class="record-person"><span class="person-avatar" aria-hidden="true">${escape(initials)}</span><div>${status}<h3>${escape(record.fullName)}</h3><p>${escape(visit ? record.visitLocation || 'Lugar sin registrar' : record.phone || 'Teléfono sin registrar')}</p></div></div><div class="record-meta"><strong>${escape(visit ? `Visita: ${date(record.visitDate)}` : record.address || 'Dirección sin registrar')}</strong><span>${escape(visit ? record.visitAgentName || 'Responsable sin registrar' : `Registro: ${date(record.createdAt)}`)}</span></div><div class="record-actions"><button type="button" class="crm-button secondary" data-detail="${escape(record.id)}">${visit ? 'Ver informe' : 'Ver ficha'} →</button>${quote}</div></article>`;
   }
@@ -108,7 +115,7 @@
     const visits = records.filter((record) => plain([record.fullName, record.visitLocation, record.visitAgentName].join(' ')).includes(visitQuery));
     const pending = scheduledVisits.filter((record) => record.scheduledVisit?.status !== 'completed' && plain([record.fullName, record.scheduledVisit?.visitLocation, record.scheduledVisit?.visitAgentName].join(' ')).includes(visitQuery));
     const completedByClient = new Map(scheduledVisits.filter((record) => record.scheduledVisit?.status === 'completed' && record.scheduledVisit.clientId).map((record) => [record.scheduledVisit.clientId, record]));
-    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span>${record.scheduledVisit.visitAddressDetails ? `<small>${escape(`Acceso: ${record.scheduledVisit.visitAddressDetails}`)}</small>` : ''}<small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button></article>`).join('');
+    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span>${record.scheduledVisit.visitAddressDetails ? `<small>${escape(`Acceso: ${record.scheduledVisit.visitAddressDetails}`)}</small>` : ''}<small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><div class="record-actions">${quotationLink(record)}<button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button></div></article>`).join('');
     const completedHtml = visits.map((record) => recordCard(record, true, completedByClient.get(record.id))).join('');
     $('#visit-records').innerHTML = pendingHtml + completedHtml || '<div class="empty-state"><p>No hay visitas para mostrar.</p></div>';
     $('#visits-count').textContent = `${pending.length} pendientes · ${visits.length} realizadas`;
