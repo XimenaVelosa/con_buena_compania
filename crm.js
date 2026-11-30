@@ -347,6 +347,85 @@
     return lines.join('\n');
   }
 
+  const reportSectionLinks = [
+    ['report-summary', 'Resumen general'], ['report-visit', 'Datos de la visita'], ['report-authorization', 'Autorizaciones'],
+    ['report-person', 'Información de la persona'], ['report-guardian', 'Solicitud y acudiente'], ['report-mobility', 'Movilidad'],
+    ['report-senses', 'Visión y audición'], ['report-activities', 'Actividades y horarios'], ['report-preferences', 'Preferencias'],
+    ['report-environment', 'Entorno y seguridad'], ['report-closing', 'Cierre'],
+  ];
+
+  function reportValue(record, key) {
+    if (key === 'visitDate') return date(record[key]);
+    if (key === 'emergencyContacts') return emergencyContactsText(record[key]);
+    return fieldText(record[key]);
+  }
+
+  function reportFields(record, fields) {
+    return `<dl class="report-field-grid">${fields.map(([key, label]) => `<div class="report-field"><dt>${escape(label)}</dt><dd>${escape(reportValue(record, key))}</dd></div>`).join('')}</dl>`;
+  }
+
+  function reportSection(id, number, title, description, content) {
+    return `<section id="${id}" class="report-section"><header class="report-section-heading"><span>${number}</span><div><h3>${escape(title)}</h3>${description ? `<p>${escape(description)}</p>` : ''}</div></header>${content}</section>`;
+  }
+
+  function authorizationReport(value) {
+    if (!value) return `<div class="report-empty">Este informe anterior no tiene una autorización registrada en el sistema. No se presume su aceptación.</div>`;
+    const data = parseJson(value, null);
+    if (!data || typeof data !== 'object') return `<div class="report-empty">${escape(fieldText(value))}</div>`;
+    const authorizationCard = (title, accepted, detail) => `<article class="authorization-card"><span class="authorization-state ${accepted ? 'accepted' : 'declined'}">${accepted ? 'Autorizado' : 'No autorizado'}</span><h4>${escape(title)}</h4><p>${escape(detail)}</p></article>`;
+    const role = data.signerRole === 'titular' ? 'Titular de los datos' : 'Representante o persona legitimada';
+    return `<div class="authorization-grid">${authorizationCard('Tratamiento de datos personales', data.personalData === true, data.personalData === true ? 'Autorización registrada' : 'Sin autorización registrada')}${authorizationCard('Declaración de veracidad', data.truthfulness === true, data.truthfulness === true ? 'Declaración confirmada' : 'Sin confirmación registrada')}${authorizationCard('Tratamiento de datos sensibles', data.sensitiveData === true, data.sensitiveData === true ? 'Autorización expresa registrada' : 'No autorizado')}</div><dl class="report-field-grid compact"><div class="report-field"><dt>Responsable</dt><dd>${escape(data.signerName || 'Sin registrar')}</dd></div><div class="report-field"><dt>Calidad</dt><dd>${escape(role)}</dd></div><div class="report-field"><dt>Fecha</dt><dd>${escape(data.recordedAt || 'Sin registrar')}</dd></div><div class="report-field"><dt>Versión</dt><dd>${escape(data.version || 'Sin registrar')}</dd></div>${data.representativeBasis ? `<div class="report-field wide"><dt>Fundamento de representación</dt><dd>${escape(data.representativeBasis)}</dd></div>` : ''}</dl><details class="report-legal-details"><summary>Consultar texto legal completo</summary><div class="legal-copy">${escape(data.noticeText || 'Sin registrar')}</div></details>`;
+  }
+
+  function parseEmergencyContacts(value) {
+    const contacts = parseJson(value, []);
+    return Array.isArray(contacts) ? contacts.filter((contact) => contact && contact.type !== 'note') : [];
+  }
+
+  function activitiesReport(record) {
+    const data = parseJson(record.activityPreferences, {});
+    const activities = Array.isArray(data.selectedActivities) ? data.selectedActivities : [];
+    const ranges = Array.isArray(data.timeRanges) ? data.timeRanges : [];
+    const legacyActivities = parseJson(record.independentActivities, []);
+    const legacyList = Array.isArray(legacyActivities) ? legacyActivities : [];
+    const activityCards = activities.length ? activities.map((activity) => {
+      const range = ranges.find((item) => item.activityId === activity.id) || {};
+      const exclusions = Array.isArray(activity.exclusions) && activity.exclusions.length ? `<ul>${activity.exclusions.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>` : '<p>Sin restricciones específicas registradas.</p>';
+      return `<article class="activity-report-card"><header><span>Actividad acordada</span><h4>${escape(activity.title || 'Sin nombre')}</h4></header><p class="activity-description">${escape(activity.description || 'Sin descripción registrada')}</p><div class="activity-facts"><div><small>Frecuencia</small><strong>${escape(Array.isArray(range.days) && range.days.length ? range.days.join(', ') : 'Sin registrar')}</strong></div><div><small>Duración</small><strong>${escape(range.hoursPerDay ? `${range.hoursPerDay} horas al día` : 'Sin registrar')}</strong></div><div><small>Horario</small><strong>${escape(range.startTime && range.endTime ? `${range.startTime} a ${range.endTime}` : 'Sin registrar')}</strong></div></div><details><summary>Alcance y restricciones específicas</summary><p><strong>Alcance:</strong> ${escape(activity.description || 'Sin registrar')}</p><div><strong>Restricciones:</strong>${exclusions}</div></details></article>`;
+    }).join('') : legacyList.length ? legacyList.map((activity) => `<article class="activity-report-card legacy"><header><span>Registro anterior</span><h4>${escape(activity)}</h4></header><p>No hay alcance, restricciones ni horario estructurado para este registro anterior.</p></article>`).join('') : '<div class="report-empty">No hay actividades registradas.</div>';
+    const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const calendar = `<div class="weekly-calendar" aria-label="Disponibilidad semanal">${days.map((day) => {
+      const slots = activities.flatMap((activity) => {
+        const range = ranges.find((item) => item.activityId === activity.id);
+        return range && Array.isArray(range.days) && range.days.includes(day) ? [{ title: activity.title, start: range.startTime, end: range.endTime }] : [];
+      });
+      return `<article class="calendar-day"><h4>${day}</h4>${slots.length ? slots.map((slot) => `<div class="calendar-slot"><strong>${escape(slot.title)}</strong><span>${escape(slot.start && slot.end ? `${slot.start}–${slot.end}` : 'Horario sin registrar')}</span></div>`).join('') : '<p>Sin disponibilidad registrada</p>'}</article>`;
+    }).join('')}</div>`;
+    const transportModes = { 'trusted-taxi': 'Cuenta con taxi de confianza', 'authorize-taxi': 'Autoriza buscar y coordinar un taxi de un tercero', 'not-needed': 'Actividad en casa o traslado resuelto por la persona', pending: 'Por definir' };
+    const taxiContacts = Array.isArray(data.taxiContacts) ? data.taxiContacts : [];
+    const generalConditions = `<div class="general-conditions"><article><h4>Condiciones generales del servicio</h4><p>${escape(data.scopeNotice || 'Sin condiciones generales registradas.')}</p></article><article><h4>Traslados y coordinación</h4><p>${escape(transportModes[data.transportMode] || 'Sin registrar')}</p>${taxiContacts.length ? `<ul>${taxiContacts.map((contact) => `<li>${escape(contact.name || 'Sin nombre')} · ${escape(contact.phone || 'Sin teléfono')}${contact.company ? ` · ${escape(contact.company)}` : ''}${contact.plate ? ` · ${escape(contact.plate)}` : ''}</li>`).join('')}</ul>` : ''}<p>${data.taxiAuthorization?.accepted === true ? `Autorización registrada por ${escape(data.taxiAuthorization.authorizedBy || 'persona sin registrar')} el ${escape(data.taxiAuthorization.recordedAt || 'fecha sin registrar')}.` : 'No hay autorización registrada para coordinar un taxi.'}</p>${data.taxiAuthorization?.text ? `<details class="report-legal-details"><summary>Texto completo de la autorización de taxi</summary><div class="legal-copy">${escape(data.taxiAuthorization.text)}</div></details>` : ''}</article></div>`;
+    return `<div class="activity-card-grid">${activityCards}</div><div class="report-subsection"><h4>Disponibilidad semanal</h4>${calendar}</div>${generalConditions}<div class="report-field standalone"><dt>Observaciones sobre las actividades</dt><dd>${escape(fieldText(record.independenceNotes))}</dd></div>`;
+  }
+
+  function buildClientReport(record) {
+    const preferences = parseJson(record.activityPreferences, {});
+    const activityCount = Array.isArray(preferences.selectedActivities) && preferences.selectedActivities.length ? preferences.selectedActivities.length : (Array.isArray(parseJson(record.independentActivities, [])) ? parseJson(record.independentActivities, []).length : 0);
+    const authorization = parseJson(record.dataAuthorization, {});
+    const summary = `<section id="report-summary" class="report-section report-summary"><div class="report-summary-heading"><div><span class="eyebrow purple">RESUMEN GENERAL</span><h3>Información clave para consultar rápidamente</h3></div><p>Indicadores calculados únicamente con los datos registrados en la visita.</p></div><div class="report-indicators"><article><small>Fecha de visita</small><strong>${escape(date(record.visitDate))}</strong></article><article><small>Actividades acordadas</small><strong>${activityCount}</strong></article><article><small>Contactos de emergencia</small><strong>${parseEmergencyContacts(record.emergencyContacts).length}</strong></article><article><small>Datos personales</small><strong>${authorization.personalData === true ? 'Autorizados' : 'No autorizados'}</strong></article></div></section>`;
+    const menu = `<aside class="report-side-nav"><p>Contenido del informe</p><nav>${reportSectionLinks.map(([id, label], index) => `<a href="#${id}" data-report-section="${id}"${index === 0 ? ' class="active"' : ''}>${escape(label)}</a>`).join('')}</nav></aside>`;
+    const visit = reportSection('report-visit', '01', 'Datos de la visita', 'Información de realización y responsable.', reportFields(record, sections[0][1]));
+    const auth = reportSection('report-authorization', '02', 'Autorizaciones y veracidad', 'Estados registrados y texto legal presentado.', authorizationReport(record.dataAuthorization));
+    const person = reportSection('report-person', '03', 'Información de la persona', '', reportFields(record, sections[2][1]));
+    const guardian = reportSection('report-guardian', '04', 'Solicitud y acudiente', '', reportFields(record, sections[3][1]));
+    const mobility = reportSection('report-mobility', '05', 'Movilidad', 'Apoyos y condiciones observadas.', reportFields(record, sections[4][1]));
+    const senses = reportSection('report-senses', '06', 'Visión y audición', 'Condiciones relevantes para un acompañamiento seguro.', reportFields(record, sections[5][1]));
+    const activities = reportSection('report-activities', '07', 'Actividades, alcance y disponibilidad', 'Actividades acordadas y horarios registrados.', activitiesReport(record));
+    const affinities = reportSection('report-preferences', '08', 'Preferencias y afinidades', '', reportFields(record, sections[7][1]));
+    const environment = reportSection('report-environment', '09', 'Entorno y seguridad', 'Condiciones generales del entorno y apoyos.', reportFields(record, sections[8][1]));
+    const closing = reportSection('report-closing', '10', 'Contacto de emergencia y cierre', '', reportFields(record, sections[9][1]));
+    return `<div class="client-report-layout">${menu}<main class="client-report-main">${summary}${visit}${auth}${person}${guardian}${mobility}${senses}${activities}${affinities}${environment}${closing}</main></div>`;
+  }
+
   function serviceOrdersContent(record) {
     const preferences = parseJson(record.activityPreferences, {});
     let activities = Array.isArray(preferences.selectedActivities) ? preferences.selectedActivities.map((item) => item.title).filter(Boolean) : [];
@@ -369,9 +448,9 @@
       const record = await api(`/clients/${encodeURIComponent(id)}`);
       if (detailId !== id || !dialog.open || !user) return;
       $('#detail-title').textContent = record.fullName;
-      const recordSections = sections.map(([title, fields]) => title.startsWith('07 ·') && !record.activityPreferences ? ['07 · Actividades del formulario anterior', fields.filter(([key]) => key !== 'activityPreferences').map(([key, label]) => [key, key === 'independentActivities' ? 'Actividades registradas anteriormente' : label])] : [title, fields]);
-      const report = recordSections.map(([title, fields]) => `<section class="detail-section"><h3>${escape(title)}</h3><dl>${fields.map(([key, label]) => `<div><dt>${escape(label)}</dt><dd>${escape(key === 'visitDate' ? date(record[key]) : key === 'dataAuthorization' ? authorizationText(record[key]) : key === 'emergencyContacts' ? emergencyContactsText(record[key]) : key === 'activityPreferences' ? activityPreferencesText(record[key]) : fieldText(record[key]))}</dd></div>`).join('')}</dl></section>`).join('');
-      $('#detail-content').innerHTML = `<nav class="client-detail-tabs" aria-label="Secciones del cliente"><button type="button" class="active" data-client-tab="report">Informe de visita</button><button type="button" data-client-tab="orders">Órdenes de servicio</button></nav><div data-client-panel="report">${report}</div><div data-client-panel="orders" hidden>${serviceOrdersContent(record)}</div>`;
+      $('#detail-visit-date').textContent = `Visita: ${date(record.visitDate)}`;
+      dialog.querySelectorAll('[data-client-tab]').forEach((tab) => tab.classList.toggle('active', tab.dataset.clientTab === 'report'));
+      $('#detail-content').innerHTML = `<div data-client-panel="report">${buildClientReport(record)}</div><div data-client-panel="orders" hidden>${serviceOrdersContent(record)}</div>`;
     } catch (error) {
       if (dialog.open && detailId === id) { $('#detail-title').textContent = 'No se pudo abrir la ficha'; $('#detail-content').textContent = error.message; }
     }
@@ -407,9 +486,19 @@
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-client-tab]');
     if (!button) return;
-    const content = button.closest('#detail-content');
-    content.querySelectorAll('[data-client-tab]').forEach((tab) => tab.classList.toggle('active', tab === button));
-    content.querySelectorAll('[data-client-panel]').forEach((panel) => { panel.hidden = panel.dataset.clientPanel !== button.dataset.clientTab; });
+    const clientDialog = button.closest('#client-detail');
+    if (!clientDialog) return;
+    clientDialog.querySelectorAll('[data-client-tab]').forEach((tab) => tab.classList.toggle('active', tab === button));
+    clientDialog.querySelectorAll('[data-client-panel]').forEach((panel) => { panel.hidden = panel.dataset.clientPanel !== button.dataset.clientTab; });
+  });
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-report-section]');
+    if (!link) return;
+    event.preventDefault();
+    const target = document.getElementById(link.dataset.reportSection);
+    if (!target) return;
+    dialog.querySelectorAll('[data-report-section]').forEach((item) => item.classList.toggle('active', item === link));
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   document.addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-service-order-form]');
@@ -425,7 +514,7 @@
     try {
       await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders`, { method: 'POST', body: JSON.stringify({ activity: data.get('activity'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
       await openDetail(form.dataset.serviceOrderForm);
-      const ordersTab = $('#detail-content').querySelector('[data-client-tab="orders"]');
+      const ordersTab = dialog.querySelector('[data-client-tab="orders"]');
       ordersTab.click();
     } catch (submitError) { error.textContent = submitError.message; }
     finally { submit.disabled = false; submit.textContent = 'Crear orden de servicio'; }
@@ -493,8 +582,27 @@
     if (!quotationData()) return;
     const previousTitle = document.title;
     document.title = quotationPrintTitle;
-    const restoreTitle = () => { document.title = previousTitle; window.removeEventListener('afterprint', restoreTitle); };
+    document.body.classList.add('printing-quotation');
+    const restoreTitle = () => { document.title = previousTitle; document.body.classList.remove('printing-quotation'); window.removeEventListener('afterprint', restoreTitle); };
     window.addEventListener('afterprint', restoreTitle);
+    window.print();
+  });
+  $('#print-client-report').addEventListener('click', () => {
+    const reportTab = dialog.querySelector('[data-client-tab="report"]');
+    if (reportTab) reportTab.click();
+    const previousTitle = document.title;
+    const details = [...dialog.querySelectorAll('.report-legal-details')];
+    const previousStates = details.map((item) => item.open);
+    details.forEach((item) => { item.open = true; });
+    document.title = `${$('#detail-title').textContent} - Informe de visita inicial`;
+    document.body.classList.add('printing-client-report');
+    const restoreReport = () => {
+      document.title = previousTitle;
+      document.body.classList.remove('printing-client-report');
+      details.forEach((item, index) => { item.open = previousStates[index]; });
+      window.removeEventListener('afterprint', restoreReport);
+    };
+    window.addEventListener('afterprint', restoreReport);
     window.print();
   });
   const markQuotationUnsaved = (event) => {

@@ -7,7 +7,7 @@
     <title>Con Buena Compañía · CRM</title>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/crm.css?v=20261129-26" />
+    <link rel="stylesheet" href="/crm.css?v=20261129-27" />
   </head>
   <body>
     <a class="skip-link" href="#crm-content">Ir al contenido</a>
@@ -102,7 +102,7 @@
         </section>
       </main><footer class="crm-footer">Con Buena Compañía <span>Bienestar · Acompañamiento · Independencia</span></footer></div>
     </div>
-    <dialog id="client-detail" class="client-detail" aria-labelledby="detail-title"><header class="detail-top"><div><p class="eyebrow purple">FICHA DEL CLIENTE · VISITA INICIAL</p><h2 id="detail-title">Información del cliente</h2></div><button type="button" id="close-detail" class="detail-close" aria-label="Cerrar ficha">×</button></header><div id="detail-content"></div></dialog>
+    <dialog id="client-detail" class="client-detail client-report-dialog" aria-labelledby="detail-title"><header class="detail-top client-detail-header"><div class="client-detail-heading"><p class="eyebrow purple">FICHA INTEGRAL DEL CLIENTE</p><h2 id="detail-title">Información del cliente</h2><div class="client-detail-meta"><span id="detail-visit-date">Fecha sin registrar</span><span class="visit-status completed">Visita realizada ✓</span></div></div><div class="client-detail-actions"><button type="button" id="print-client-report" class="crm-button secondary">Imprimir / exportar PDF</button><button type="button" id="close-detail" class="detail-close" aria-label="Cerrar ficha">×</button></div><nav class="client-detail-tabs" aria-label="Secciones del cliente"><button type="button" class="active" data-client-tab="report">Informe de visita</button><button type="button" data-client-tab="orders">Órdenes de servicio</button></nav></header><div id="detail-content"></div></dialog>
     <dialog id="crm-request-dialog" class="client-detail crm-request-dialog" aria-labelledby="crm-request-title">
       <header class="detail-top"><div><p class="eyebrow purple">SOLICITUD DE ACOMPAÑAMIENTO</p><h2 id="crm-request-title">Nueva solicitud</h2></div><button type="button" id="close-crm-request" class="detail-close" aria-label="Cerrar nueva solicitud">×</button></header>
       <p id="crm-request-loading" class="crm-notice" role="status">Cargando el formulario…</p>
@@ -126,7 +126,7 @@
     </dialog>
     <dialog id="quotation-dialog" class="client-detail quotation-dialog" aria-labelledby="quotation-title"><header class="detail-top quotation-toolbar"><div><p class="eyebrow purple">ANEXO 1</p><h2 id="quotation-title">Cotización comercial y orden de servicio</h2></div><div><button type="button" id="save-quotation" class="crm-button primary">Guardar cotización</button><button type="button" id="print-quotation" class="crm-button secondary">Imprimir / guardar PDF</button><button type="button" id="close-quotation" class="detail-close" aria-label="Cerrar cotización">×</button></div></header><div id="quotation-content" class="quotation-document"></div></dialog>
     <script src="/config.js"></script>
-    <script src="/crm.js?v=20261129-32" defer></script>
+    <script src="/crm.js?v=20261129-33" defer></script>
     <script src="/crm-requests.js?v=20261129-1" defer></script>
     <script src="/emergency-contacts.js" defer></script>
     <script src="/activities.js?v=20261129-4" defer></script>
