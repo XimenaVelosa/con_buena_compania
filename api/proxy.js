@@ -9,13 +9,14 @@ module.exports = async function handler(request, response) {
   const serviceRequestRoute = (path === '/service-requests' && ['GET', 'POST'].includes(request.method))
     || (path === '/service-requests/options' && request.method === 'GET')
     || (path === '/service-requests/scheduled' && request.method === 'GET')
+    || (/^\/service-requests\/[a-f0-9-]{36}$/.test(path) && request.method === 'DELETE')
     || (/^\/service-requests\/[a-f0-9-]{36}\/(?:schedule|quotation)$/.test(path) && request.method === 'POST');
   const crmRoute = /^\/(?:auth\/(?:login|logout|session)|clients(?:\/(?:privacy-notice|activity-options|[a-f0-9-]{36}))?)$/.test(path)
     && ['GET', 'POST'].includes(request.method);
   if (!serviceRequestRoute && !crmRoute) {
     response.status(404).json({ message: 'Ruta no disponible.' }); return;
   }
-  if (request.method === 'POST' && request.headers['x-crm-request'] !== '1') {
+  if (['POST', 'DELETE'].includes(request.method) && request.headers['x-crm-request'] !== '1') {
     response.status(403).json({ message: 'Solicitud no autorizada.' }); return;
   }
   try {
