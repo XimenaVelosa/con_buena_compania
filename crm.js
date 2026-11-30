@@ -247,6 +247,7 @@
       <section><h2>Alcance del servicio</h2><h3>2. Qué incluye el precio</h3><ul><li>Acompañamiento de un prestador identificado durante el tiempo contratado y coordinación por la empresa.</li><li>Conocimiento del cliente y Plan de Bienestar y Acompañamiento.</li><li>Reporte al finalizar cada servicio.</li><li>Coordinación de transporte cuando se requiera; el trayecto no está incluido.</li><li>Atención de emergencias conforme al protocolo.</li></ul><h3>3. Qué NO incluye el precio</h3><ul><li>Transporte, peajes y parqueaderos.</li><li>Compras, medicamentos, alimentos, bebidas, entradas, ropa y artículos.</li><li>Derechos, tarifas, copagos y costos de trámites.</li><li>Servicios de aliados, reparaciones e insumos tecnológicos.</li></ul><h3>4. Qué NO hace la empresa</h3><p>No presta servicios de salud, enfermería, cuidado personal o vigilancia permanente; no administra medicamentos, conduce vehículos, maneja claves, tarjetas o dinero del usuario, ni firma por él.</p><h3>5. Seguros y respaldo</h3><p>Las coberturas contratadas, sus límites, exclusiones y deducibles se informarán y podrán solicitarse antes de la aceptación.</p></section>
       <section><h2>Condiciones comerciales</h2><h3>6. Pago, cancelación y reembolso</h3><p>Pago anticipado por bloque en la cuenta de ahorros Bancolombia 37300004307. La cancelación o reprogramación no tiene costo con 24 horas de anticipación. No hay permanencia mínima ni renovación automática.</p><h3>7. Información y advertencias antes de aceptar</h3><ol type="a"><li>Es un servicio de acompañamiento y bienestar, no de enfermería ni cuidado.</li><li>Existen riesgos inherentes a salir y movilizarse; se gestionarán mediante el Plan de Bienestar y Acompañamiento.</li><li>La información de salud es voluntaria y se usa para planear el servicio con seguridad.</li><li>La persona usuaria conserva sus decisiones y debe conocer y aceptar el servicio.</li><li>Deben informarse cambios que puedan afectar el acompañamiento.</li></ol><h3>8. Solicitudes adicionales y cambios</h3><p>Todo servicio, tiempo o actividad adicional debe cotizarse y confirmarse previamente por comercial@conbuenacompania.com.</p></section>
       <section><h2>9. Aceptación de los Términos y Condiciones y Orden de Servicio</h2><p>La aceptación confirma la recepción y explicación de esta cotización, el resumen del servicio y los Términos y Condiciones. Junto con el Plan de Bienestar y Acompañamiento y las órdenes posteriores, integran el contrato de prestación de servicios.</p><div class="quotation-signatures"><span class="quotation-signature-space" aria-hidden="true"></span><p>______________________________<br><strong>MARÍA XIMENA VELOSA AMATURE</strong><br>CC 1071172265<br>Representante legal</p><p>______________________________<br><strong>${escape(contractorName || 'CONTRATANTE')}</strong><br>CC ${escape(contractorId || 'Por definir')}<br>CONTRATANTE</p><p>______________________________<br><strong>${escape(client.fullName)}</strong><br>CC ${escape(authorization.idNumber || 'Por definir')}<br>USUARIO</p></div></section>`;
+      $('#save-quotation').textContent = 'Guardar cotización';
       quotationDialog.showModal();
       updateQuotationTotal();
     } catch (error) { notice(error.message); }
@@ -408,8 +409,7 @@
   $('#cancel-schedule-visit').addEventListener('click', closeVisitSchedule);
   scheduleVisitDialog.addEventListener('close', () => { scheduledRequest = null; });
   $('#close-quotation').addEventListener('click', () => quotationDialog.close());
-  $('#print-quotation').addEventListener('click', async () => {
-    const button = $('#print-quotation');
+  function quotationData() {
     const inputs = [...$('#quotation-content').querySelectorAll('[data-quote-rate]')];
     const items = inputs.map((input) => {
       const hours = Number(input.dataset.hours) || 0;
@@ -417,29 +417,45 @@
       const hourlyRate = Number(input.value) || 0;
       return { title: input.closest('tr').querySelector('td').textContent.trim(), hours, frequency, hourlyRate, total: hours * frequency * hourlyRate };
     });
-    if (!quotationRequestId || items.some((item) => item.hourlyRate <= 0)) return notice('Ingresa un valor por hora válido para cada servicio antes de guardar el PDF.');
+    if (!quotationRequestId || items.some((item) => item.hourlyRate <= 0)) { notice('Ingresa un valor por hora válido para cada servicio.'); return null; }
     const approvalDate = $('#quotation-approval-date').value;
     const approvedBy = $('#quotation-approved-by').value.trim();
     const approvalMethod = $('#quotation-approval-method').value;
     const approvalValues = [approvalDate, approvedBy, approvalMethod];
     const approved = approvalValues.every(Boolean);
-    if (!approved && approvalValues.some(Boolean)) return notice('Para registrar la aprobación, completa la fecha, la persona y el medio.');
+    if (!approved && approvalValues.some(Boolean)) { notice('Para registrar la aprobación, completa la fecha, la persona y el medio.'); return null; }
+    return { ...(quotationClientId ? { clientId: quotationClientId } : {}), items, approved, ...(approved ? { approvalDate, approvedBy, approvalMethod } : {}) };
+  }
+
+  $('#save-quotation').addEventListener('click', async () => {
+    const data = quotationData();
+    if (!data) return;
+    const button = $('#save-quotation');
     button.disabled = true;
     button.textContent = 'Guardando…';
     try {
-      const result = await api(`/service-requests/${encodeURIComponent(quotationRequestId)}/quotation`, { method: 'POST', body: JSON.stringify({ ...(quotationClientId ? { clientId: quotationClientId } : {}), items, approved, ...(approved ? { approvalDate, approvedBy, approvalMethod } : {}) }) });
+      const result = await api(`/service-requests/${encodeURIComponent(quotationRequestId)}/quotation`, { method: 'POST', body: JSON.stringify(data) });
       const sourceRequest = scheduledVisits.find((item) => item.id === quotationRequestId) || requestRecords.find((item) => item.id === quotationRequestId);
       if (sourceRequest) sourceRequest.quotation = result.quotation;
       loadRequests(requestPage);
-      const previousTitle = document.title;
-      document.title = quotationPrintTitle;
-      const restoreTitle = () => { document.title = previousTitle; window.removeEventListener('afterprint', restoreTitle); };
-      window.addEventListener('afterprint', restoreTitle);
-      window.print();
+      button.textContent = 'Guardada ✓';
     } catch (error) { notice(error.message); }
-    finally { button.disabled = false; button.textContent = 'Imprimir / guardar PDF'; }
+    finally { button.disabled = false; if (button.textContent !== 'Guardada ✓') button.textContent = 'Guardar cotización'; }
   });
-  $('#quotation-content').addEventListener('input', (event) => { if (event.target.matches('[data-quote-rate]')) updateQuotationTotal(); });
+  $('#print-quotation').addEventListener('click', () => {
+    if (!quotationData()) return;
+    const previousTitle = document.title;
+    document.title = quotationPrintTitle;
+    const restoreTitle = () => { document.title = previousTitle; window.removeEventListener('afterprint', restoreTitle); };
+    window.addEventListener('afterprint', restoreTitle);
+    window.print();
+  });
+  const markQuotationUnsaved = (event) => {
+    if (event.target.matches('[data-quote-rate]')) updateQuotationTotal();
+    if ($('#save-quotation').textContent === 'Guardada ✓') $('#save-quotation').textContent = 'Guardar cotización';
+  };
+  $('#quotation-content').addEventListener('input', markQuotationUnsaved);
+  $('#quotation-content').addEventListener('change', markQuotationUnsaved);
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-quotation-request]');
     if (button) { event.preventDefault(); event.stopPropagation(); openQuotation(button.dataset.quotationClient, button.dataset.quotationRequest); }
