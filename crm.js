@@ -347,17 +347,31 @@
     return lines.join('\n');
   }
 
+  function serviceOrdersContent(record) {
+    const preferences = parseJson(record.activityPreferences, {});
+    let activities = Array.isArray(preferences.selectedActivities) ? preferences.selectedActivities.map((item) => item.title).filter(Boolean) : [];
+    if (!activities.length) {
+      const previous = parseJson(record.independentActivities, []);
+      activities = Array.isArray(previous) ? previous : [];
+    }
+    const options = activities.map((activity) => `<option value="${escape(activity)}">${escape(activity)}</option>`).join('');
+    const orders = Array.isArray(record.serviceOrders) ? record.serviceOrders : [];
+    const orderList = orders.length ? `<div class="service-order-list">${orders.slice().reverse().map((order) => `<article><div><span class="visit-status pending">Programada</span><h4>${escape(order.activity)}</h4><p>${escape(`${date(order.serviceDate)} · ${order.startTime} · ${order.hours} horas`)}</p><small>${escape(order.address)}</small>${order.notes ? `<small>${escape(order.notes)}</small>` : ''}</div></article>`).join('')}</div>` : '<p class="empty-state">Este cliente todavía no tiene órdenes de servicio.</p>';
+    return `<div class="service-orders-panel"><section><h3>Nueva orden de servicio</h3><p>Agenda un acompañamiento para este cliente.</p><form data-service-order-form="${escape(record.id)}"><div class="field-grid"><label class="wide">Actividad<select name="activity" required><option value="">Seleccionar actividad</option>${options}</select></label><label>Fecha<input name="serviceDate" type="date" min="${new Date().toLocaleDateString('en-CA')}" required /></label><label>Hora de inicio<input name="startTime" type="time" required /></label><label>Duración<select name="hours" required><option value="">Seleccionar</option><option value="2">2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option></select></label><label class="wide">Dirección<input name="address" type="text" maxlength="300" value="${escape(record.address || '')}" required /></label><label class="wide">Observaciones<textarea name="notes" maxlength="500" rows="3" placeholder="Indicaciones importantes para prestar el servicio"></textarea></label></div><div class="form-actions"><button type="submit" class="crm-button primary">Crear orden de servicio</button></div><p class="crm-error" data-service-order-error role="alert"></p></form></section><section><h3>Órdenes programadas</h3>${orderList}</section></div>`;
+  }
+
   async function openDetail(id) {
     detailId = id;
     $('#detail-title').textContent = 'Cargando ficha…';
     $('#detail-content').textContent = '';
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     try {
       const record = await api(`/clients/${encodeURIComponent(id)}`);
       if (detailId !== id || !dialog.open || !user) return;
       $('#detail-title').textContent = record.fullName;
       const recordSections = sections.map(([title, fields]) => title.startsWith('07 ·') && !record.activityPreferences ? ['07 · Actividades del formulario anterior', fields.filter(([key]) => key !== 'activityPreferences').map(([key, label]) => [key, key === 'independentActivities' ? 'Actividades registradas anteriormente' : label])] : [title, fields]);
-      $('#detail-content').innerHTML = recordSections.map(([title, fields]) => `<section class="detail-section"><h3>${escape(title)}</h3><dl>${fields.map(([key, label]) => `<div><dt>${escape(label)}</dt><dd>${escape(key === 'visitDate' ? date(record[key]) : key === 'dataAuthorization' ? authorizationText(record[key]) : key === 'emergencyContacts' ? emergencyContactsText(record[key]) : key === 'activityPreferences' ? activityPreferencesText(record[key]) : fieldText(record[key]))}</dd></div>`).join('')}</dl></section>`).join('');
+      const report = recordSections.map(([title, fields]) => `<section class="detail-section"><h3>${escape(title)}</h3><dl>${fields.map(([key, label]) => `<div><dt>${escape(label)}</dt><dd>${escape(key === 'visitDate' ? date(record[key]) : key === 'dataAuthorization' ? authorizationText(record[key]) : key === 'emergencyContacts' ? emergencyContactsText(record[key]) : key === 'activityPreferences' ? activityPreferencesText(record[key]) : fieldText(record[key]))}</dd></div>`).join('')}</dl></section>`).join('');
+      $('#detail-content').innerHTML = `<nav class="client-detail-tabs" aria-label="Secciones del cliente"><button type="button" class="active" data-client-tab="report">Informe de visita</button><button type="button" data-client-tab="orders">Órdenes de servicio</button></nav><div data-client-panel="report">${report}</div><div data-client-panel="orders" hidden>${serviceOrdersContent(record)}</div>`;
     } catch (error) {
       if (dialog.open && detailId === id) { $('#detail-title').textContent = 'No se pudo abrir la ficha'; $('#detail-content').textContent = error.message; }
     }
@@ -390,6 +404,32 @@
   $('#close-detail').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { detailId = null; $('#detail-content').replaceChildren(); });
   document.addEventListener('click', (event) => { const button = event.target.closest('[data-detail]'); if (button) openDetail(button.dataset.detail); });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-client-tab]');
+    if (!button) return;
+    const content = button.closest('#detail-content');
+    content.querySelectorAll('[data-client-tab]').forEach((tab) => tab.classList.toggle('active', tab === button));
+    content.querySelectorAll('[data-client-panel]').forEach((panel) => { panel.hidden = panel.dataset.clientPanel !== button.dataset.clientTab; });
+  });
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('[data-service-order-form]');
+    if (!form) return;
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const submit = form.querySelector('[type="submit"]');
+    const error = form.querySelector('[data-service-order-error]');
+    const data = new FormData(form);
+    submit.disabled = true;
+    submit.textContent = 'Guardando…';
+    error.textContent = '';
+    try {
+      await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders`, { method: 'POST', body: JSON.stringify({ activity: data.get('activity'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
+      await openDetail(form.dataset.serviceOrderForm);
+      const ordersTab = $('#detail-content').querySelector('[data-client-tab="orders"]');
+      ordersTab.click();
+    } catch (submitError) { error.textContent = submitError.message; }
+    finally { submit.disabled = false; submit.textContent = 'Crear orden de servicio'; }
+  });
   $('#client-search').addEventListener('input', render);
   $('#visit-search').addEventListener('input', render);
   document.querySelectorAll('[data-refresh]').forEach((button) => button.addEventListener('click', refresh));
