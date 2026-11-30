@@ -301,7 +301,7 @@
     $('#refresh-users').disabled = true;
     try {
       const users = await api('/users');
-      $('#users-list').innerHTML = users.length ? users.map((account) => `<article class="user-row"><span class="person-avatar ${account.role === 'admin' ? 'purple-bg' : 'teal-bg'}" aria-hidden="true">${escape(account.displayName.charAt(0).toUpperCase())}</span><div><strong>${escape(account.displayName)}</strong><span>@${escape(account.username)}</span></div><span class="user-role-badge ${escape(account.role)}">${account.role === 'admin' ? 'Administrador' : 'Acompañante'}</span></article>`).join('') : '<div class="empty-state">No hay usuarios registrados.</div>';
+      $('#users-list').innerHTML = users.length ? users.map((account) => `<article class="user-row"><span class="person-avatar ${account.role === 'admin' ? 'purple-bg' : 'teal-bg'}" aria-hidden="true">${escape(account.displayName.charAt(0).toUpperCase())}</span><div class="user-row-identity"><strong>${escape(account.displayName)}</strong><span>@${escape(account.username)}${account.id === user.id ? ' · Tu cuenta' : ''}</span></div><span class="user-role-badge ${escape(account.role)}">${account.role === 'admin' ? 'Administrador' : 'Acompañante'}</span><button type="button" class="user-reset-trigger" data-reset-user="${escape(account.id)}">Restablecer contraseña</button><form class="user-reset-form" data-user-password-form="${escape(account.id)}"${account.id === user.id ? ' data-current-user="true"' : ''} hidden><p>Asigna una contraseña nueva de mínimo 12 caracteres.</p><label>Nueva contraseña<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><label>Confirmar contraseña<input name="confirmation" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><p class="crm-error" data-password-error role="alert"></p><div><button type="button" class="crm-button secondary" data-cancel-reset>Cancelar</button><button type="submit" class="crm-button primary">Guardar nueva contraseña</button></div></form></article>`).join('') : '<div class="empty-state">No hay usuarios registrados.</div>';
       status.textContent = `${users.length} usuario${users.length === 1 ? '' : 's'} registrado${users.length === 1 ? '' : 's'}`;
     } catch (error) { status.textContent = error.message; }
     finally { $('#refresh-users').disabled = false; }
@@ -503,6 +503,38 @@
     $('#toggle-new-user-password').textContent = input.type === 'password' ? 'Ver' : 'Ocultar';
   });
   $('#refresh-users').addEventListener('click', loadUsers);
+  document.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-reset-user]');
+    if (trigger) {
+      const form = document.querySelector(`[data-user-password-form="${CSS.escape(trigger.dataset.resetUser)}"]`);
+      if (form) { form.hidden = false; form.querySelector('input').focus(); }
+      return;
+    }
+    const cancel = event.target.closest('[data-cancel-reset]');
+    if (cancel) { const form = cancel.closest('[data-user-password-form]'); form.reset(); form.hidden = true; }
+  });
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('[data-user-password-form]');
+    if (!form) return;
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const password = form.elements.password.value;
+    const confirmation = form.elements.confirmation.value;
+    const error = form.querySelector('[data-password-error]');
+    if (password !== confirmation) { error.textContent = 'Las contraseñas no coinciden.'; return; }
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'Guardando…';
+    error.textContent = '';
+    try {
+      await api(`/users/${encodeURIComponent(form.dataset.userPasswordForm)}/password`, { method: 'PATCH', body: JSON.stringify({ password }) });
+      if (form.dataset.currentUser === 'true') { lock('Tu contraseña fue actualizada. Ingresa nuevamente con la nueva contraseña.'); return; }
+      form.reset();
+      form.hidden = true;
+      notice('Contraseña actualizada. Las sesiones anteriores de ese usuario fueron cerradas.');
+    } catch (submitError) { error.textContent = submitError.message; }
+    finally { button.disabled = false; button.textContent = 'Guardar nueva contraseña'; }
+  });
   $('#user-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;

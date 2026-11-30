@@ -14,11 +14,12 @@ module.exports = async function handler(request, response) {
   const crmRoute = /^\/(?:auth\/(?:login|logout|session)|clients(?:\/(?:privacy-notice|activity-options|[a-f0-9-]{36}))?)$/.test(path)
     && ['GET', 'POST'].includes(request.method);
   const serviceOrderRoute = /^\/clients\/[a-f0-9-]{36}\/service-orders$/.test(path) && request.method === 'POST';
-  const usersRoute = path === '/users' && ['GET', 'POST'].includes(request.method);
+  const usersRoute = (path === '/users' && ['GET', 'POST'].includes(request.method))
+    || (/^\/users\/[a-f0-9-]{36}\/password$/.test(path) && request.method === 'PATCH');
   if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute && !usersRoute) {
     response.status(404).json({ message: 'Ruta no disponible.' }); return;
   }
-  if (['POST', 'DELETE'].includes(request.method) && request.headers['x-crm-request'] !== '1') {
+  if (['POST', 'PATCH', 'DELETE'].includes(request.method) && request.headers['x-crm-request'] !== '1') {
     response.status(403).json({ message: 'Solicitud no autorizada.' }); return;
   }
   try {
@@ -34,7 +35,7 @@ module.exports = async function handler(request, response) {
     }
     const upstream = await fetch(upstreamUrl, {
       method: request.method, headers, redirect: 'error', signal: AbortSignal.timeout(20000),
-      ...(request.method === 'POST' ? { body: typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {}) } : {}),
+      ...(['POST', 'PATCH'].includes(request.method) ? { body: typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {}) } : {}),
     });
     const cookies = upstream.headers.getSetCookie();
     if (cookies.length) response.setHeader('Set-Cookie', cookies);
