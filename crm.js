@@ -10,6 +10,8 @@
   let requestRecords = [];
   let scheduledRequest = null;
   let quotationPrintTitle = 'Cotización 1';
+  let quotationRequestId = null;
+  let quotationClientId = null;
   const dialog = $('#client-detail');
   const scheduleVisitDialog = $('#schedule-visit-dialog');
   const quotationDialog = $('#quotation-dialog');
@@ -223,8 +225,11 @@
       const contractorPhone = client.payerName ? client.guardianPhone : client.phone;
       const formalSupport = authorization.signerRole === 'representante';
       quotationPrintTitle = `${String(client.fullName || 'Cliente').replace(/[\\/:*?"<>|]/g, '-')} - Cotización 1`;
+      quotationRequestId = sourceRequest.id;
+      quotationClientId = client.id;
       const quoteNumber = `CBC-${String(client.createdAt || new Date().toISOString()).slice(0, 10).replaceAll('-', '')}-${String(client.id).slice(0, 6).toUpperCase()}`;
-      const rows = services.map((service, index) => `<tr><td>${escape(service.title)}</td><td>${escape(service.hours || 'Por definir')}</td><td>${escape(service.days.length ? service.days.join(', ') : 'Por definir')}</td><td><label class="sr-only" for="quote-rate-${index}">Valor por hora</label><input id="quote-rate-${index}" data-quote-rate type="number" min="0" step="1000" data-hours="${escape(service.hours || 0)}" data-frequency="${service.days.length || 1}" placeholder="$ 0" /></td><td data-quote-row-total>$ 0</td></tr>`).join('');
+      const savedItems = Array.isArray(sourceRequest.quotation?.items) ? sourceRequest.quotation.items : [];
+      const rows = services.map((service, index) => `<tr><td>${escape(service.title)}</td><td>${escape(service.hours || 'Por definir')}</td><td>${escape(service.days.length ? service.days.join(', ') : 'Por definir')}</td><td><label class="sr-only" for="quote-rate-${index}">Valor por hora</label><input id="quote-rate-${index}" data-quote-rate type="number" min="0" step="1000" value="${escape(savedItems[index]?.hourlyRate || '')}" data-hours="${escape(service.hours || 0)}" data-frequency="${service.days.length || 1}" placeholder="$ 0" /></td><td data-quote-row-total>$ 0</td></tr>`).join('');
       $('#quotation-content').innerHTML = `<img class="quotation-watermark" src="/brand-logo.png" alt="" aria-hidden="true" /><div class="quotation-heading"><div class="quotation-brand"><div><strong>ANEXO 1</strong><h1>Cotización comercial y orden de servicio</h1></div></div><dl><div><dt>Cotización No.</dt><dd>${escape(quoteNumber)}</dd></div><div><dt>Fecha</dt><dd>${escape(date(new Date().toISOString()))}</dd></div><div><dt>Vigencia</dt><dd>15 días calendario</dd></div></dl></div>
       <section><h2>Datos de las partes</h2><div class="quotation-parties"><div><h3>CON BUENA COMPAÑÍA SAS BIC</h3><p>NIT 902114587-3<br>Manizales, barrio Colseguros, Cl. 72 16A-23<br>gerencia@conbuenacompania.com</p><p>Representante legal: María Ximena Velosa Amature · CC 1071172265</p></div><div><h3>Contratante</h3><p><strong>${escape(contractorName || 'Por definir')}</strong><br>CC ${escape(contractorId || 'Por definir')}<br>${escape(contractorPhone || 'Teléfono por definir')}<br>${escape(sourceRequest.email || 'Correo por definir')}</p><p>${contractorName === client.fullName ? 'Es la misma persona que recibirá el servicio.' : 'Contrata para otra persona.'}</p></div><div><h3>Usuario</h3><p><strong>${escape(client.fullName)}</strong><br>CC ${escape(authorization.idNumber || 'Por definir')}<br>Dirección habitual de encuentro: ${escape(client.address || client.visitLocation || 'Por definir')}</p></div><div><h3>Persona de apoyo formal</h3><p>${formalSupport ? `Existe: ${escape(authorization.signerName || contractorName)}. Soporte: ${escape(authorization.representativeBasis || 'por anexar')}.` : 'No existe.'}</p></div></div></section>
       <section><h2>1. Servicios cotizados</h2><div class="quotation-table-wrap"><table><thead><tr><th>Servicio</th><th>Bloque (horas)</th><th>Frecuencia</th><th>Valor por hora (IVA incluido)</th><th>Valor total (IVA incluido)</th></tr></thead><tbody>${rows || '<tr><td colspan="5">No hay servicios seleccionados.</td></tr>'}</tbody><tfoot><tr><th colspan="4">INVERSIÓN TOTAL</th><th id="quotation-total">$ 0</th></tr></tfoot></table></div><p><small>* Valores en COP, IVA incluido. El total se calcula con el número de días indicado para cada actividad.</small></p><p>Los servicios se prestan por bloques de dos (2), cuatro (4) u ocho (8) horas. El tiempo incluye desplazamientos y esperas. El tiempo adicional se cobra por fracciones de treinta (30) minutos a la misma tarifa, con aceptación previa.</p></section>
@@ -392,12 +397,29 @@
   $('#cancel-schedule-visit').addEventListener('click', closeVisitSchedule);
   scheduleVisitDialog.addEventListener('close', () => { scheduledRequest = null; });
   $('#close-quotation').addEventListener('click', () => quotationDialog.close());
-  $('#print-quotation').addEventListener('click', () => {
-    const previousTitle = document.title;
-    document.title = quotationPrintTitle;
-    const restoreTitle = () => { document.title = previousTitle; window.removeEventListener('afterprint', restoreTitle); };
-    window.addEventListener('afterprint', restoreTitle);
-    window.print();
+  $('#print-quotation').addEventListener('click', async () => {
+    const button = $('#print-quotation');
+    const inputs = [...$('#quotation-content').querySelectorAll('[data-quote-rate]')];
+    const items = inputs.map((input) => {
+      const hours = Number(input.dataset.hours) || 0;
+      const frequency = Number(input.dataset.frequency) || 1;
+      const hourlyRate = Number(input.value) || 0;
+      return { title: input.closest('tr').querySelector('td').textContent.trim(), hours, frequency, hourlyRate, total: hours * frequency * hourlyRate };
+    });
+    if (!quotationRequestId || !quotationClientId || items.some((item) => item.hourlyRate <= 0)) return notice('Ingresa un valor por hora válido para cada servicio antes de guardar el PDF.');
+    button.disabled = true;
+    button.textContent = 'Guardando…';
+    try {
+      const result = await api(`/service-requests/${encodeURIComponent(quotationRequestId)}/quotation`, { method: 'POST', body: JSON.stringify({ clientId: quotationClientId, items }) });
+      const sourceRequest = scheduledVisits.find((item) => item.id === quotationRequestId) || requestRecords.find((item) => item.id === quotationRequestId);
+      if (sourceRequest) sourceRequest.quotation = result.quotation;
+      const previousTitle = document.title;
+      document.title = quotationPrintTitle;
+      const restoreTitle = () => { document.title = previousTitle; window.removeEventListener('afterprint', restoreTitle); };
+      window.addEventListener('afterprint', restoreTitle);
+      window.print();
+    } catch (error) { notice(error.message); }
+    finally { button.disabled = false; button.textContent = 'Imprimir / guardar PDF'; }
   });
   $('#quotation-content').addEventListener('input', (event) => { if (event.target.matches('[data-quote-rate]')) updateQuotationTotal(); });
   document.addEventListener('click', (event) => {
