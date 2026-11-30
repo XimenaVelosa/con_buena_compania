@@ -430,7 +430,7 @@
   });
   $('#quotation-content').addEventListener('input', (event) => { if (event.target.matches('[data-quote-rate]')) updateQuotationTotal(); });
   document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-quotation-client]');
+    const button = event.target.closest('[data-quotation-request]');
     if (button) { event.preventDefault(); event.stopPropagation(); openQuotation(button.dataset.quotationClient, button.dataset.quotationRequest); }
   });
   $('#schedule-visit-form').addEventListener('submit', async (event) => {
