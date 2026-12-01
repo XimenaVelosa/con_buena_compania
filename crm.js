@@ -4,6 +4,7 @@
   let records = [];
   let scheduledVisits = [];
   let accounts = [];
+  let serviceActivities = [];
   let revision = 0;
   let detailId = null;
   let requestsRevision = 0;
@@ -48,6 +49,7 @@
     records = [];
     scheduledVisits = [];
     accounts = [];
+    serviceActivities = [];
     revision++;
     requestsRevision++;
     requestPage = 1;
@@ -197,12 +199,13 @@
     document.querySelectorAll('[data-refresh]').forEach((button) => { button.disabled = true; });
     if (!records.length) for (const selector of ['#recent-records', '#client-records', '#visit-records']) $(selector).innerHTML = '<p class="empty-state" role="status">Cargando registros…</p>';
     try {
-      const [result, scheduled, users] = await Promise.all([api('/clients'), api('/service-requests/scheduled'), api('/users')]);
+      const [result, scheduled, users, activityCatalog] = await Promise.all([api('/clients'), api('/service-requests/scheduled'), api('/users'), api('/clients/activity-options')]);
       if (currentRevision !== revision || !user) return;
       if (!Array.isArray(result)) throw new Error('El sistema no devolvió un listado válido.');
       records = result;
       scheduledVisits = Array.isArray(scheduled) ? scheduled : [];
       accounts = Array.isArray(users) ? users : [];
+      serviceActivities = Array.isArray(activityCatalog?.activities) ? activityCatalog.activities : [];
       notice('');
       render();
     } catch (error) {
@@ -510,19 +513,14 @@
   }
 
   function serviceOrdersContent(record) {
-    const preferences = parseJson(record.activityPreferences, {});
-    let activities = Array.isArray(preferences.selectedActivities) ? preferences.selectedActivities.map((item) => item.title).filter(Boolean) : [];
-    if (!activities.length) {
-      const previous = parseJson(record.independentActivities, []);
-      activities = Array.isArray(previous) ? previous : [];
-    }
+    const activities = serviceActivities.map((activity) => activity.title).filter(Boolean);
     const options = activities.map((activity) => `<option value="${escape(activity)}">${escape(activity)}</option>`).join('');
     const companions = accounts.filter((account) => account.role === 'companion');
     const companionOptions = companions.map((account) => `<option value="${escape(account.id)}">${escape(account.displayName)}</option>`).join('');
     const orders = Array.isArray(record.serviceOrders) ? record.serviceOrders : [];
     const statusLabels = { scheduled: 'Programada', in_progress: 'En curso', completed: 'Completada' };
     const orderList = orders.length ? `<div class="service-order-table-wrap"><table class="service-order-table"><thead><tr><th>Actividad</th><th>Fecha</th><th>Horario</th><th>Duración</th><th>Estado</th><th>Acompañante</th><th>Reporte</th></tr></thead><tbody>${orders.slice().reverse().map((order) => `<tr><td><strong>${escape(order.activity)}</strong>${order.notes ? `<small>${escape(order.notes)}</small>` : ''}</td><td>${escape(date(order.serviceDate))}</td><td>${escape(order.startTime)}</td><td>${escape(order.hours)} horas</td><td><span class="service-order-status ${escape(order.status)}">${escape(statusLabels[order.status] || 'Programada')}</span></td><td>${escape(order.assignedCompanionName || 'Sin asignar')}</td><td><span class="service-order-no-report">${order.status === 'completed' ? 'Pendiente' : '—'}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty-state">Este cliente todavía no tiene órdenes de servicio.</p>';
-    return `<div class="service-orders-panel"><header class="service-orders-heading"><div><h3>Nueva orden de servicio</h3><p>Agenda un acompañamiento para este cliente.</p></div><button type="button" class="crm-button service-new-order-button" data-focus-service-order>＋ Nueva orden</button></header>${companions.length ? '' : '<p class="notice">Crea al menos un usuario con rol Acompañante antes de programar la orden.</p>'}<form data-service-order-form="${escape(record.id)}" class="service-order-form"><section class="service-order-form-section"><h4><span aria-hidden="true">▱</span> Información del servicio</h4><div class="service-order-fields"><label class="wide">Actividad<select name="activity" required><option value="">Seleccionar actividad</option>${options}</select></label><label>Acompañante<select name="companionUserId" required><option value="">Seleccionar acompañante</option>${companionOptions}</select></label><label>Fecha<input name="serviceDate" type="date" min="${new Date().toLocaleDateString('en-CA')}" required /></label></div></section><section class="service-order-form-section"><h4><span aria-hidden="true">□</span> Programación</h4><div class="service-order-fields"><label>Hora de inicio<input name="startTime" type="time" required /></label><label>Duración<select name="hours" required><option value="">Seleccionar</option><option value="2">2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option></select></label></div></section><section class="service-order-form-section"><h4><span aria-hidden="true">⌖</span> Ubicación e indicaciones</h4><div class="service-order-fields"><label class="wide">Punto de encuentro<input name="address" type="text" maxlength="300" value="${escape(record.address || '')}" required /></label><label class="wide">Observaciones<textarea name="notes" maxlength="500" rows="3" placeholder="Indicaciones importantes para prestar el servicio"></textarea></label></div></section><div class="service-order-submit"><p class="crm-error" data-service-order-error role="alert"></p><button type="submit" class="crm-button primary"${companions.length ? '' : ' disabled'}>Crear orden de servicio</button></div></form><section class="service-order-history"><h3>Órdenes de servicio anteriores</h3>${orderList}</section></div>`;
+    return `<div class="service-orders-panel"><header class="service-orders-heading"><div><h3>Nueva orden de servicio</h3><p>Agenda un acompañamiento para este cliente.</p></div><button type="button" class="crm-button service-new-order-button" data-focus-service-order>＋ Nueva orden</button></header>${companions.length ? '' : '<p class="notice">Crea al menos un usuario con rol Acompañante antes de programar la orden.</p>'}<form data-service-order-form="${escape(record.id)}" class="service-order-form"><section class="service-order-form-section"><h4><span aria-hidden="true">▱</span> Información del servicio</h4><div class="service-order-fields"><label class="wide">Actividad <small>${activities.length} disponibles</small><select name="activity" required><option value="">Seleccionar actividad</option><optgroup label="Actividades disponibles">${options}</optgroup><option value="__other__">Otra actividad por evaluar</option></select></label><label class="wide service-order-other" hidden>Descripción de la otra actividad<textarea name="otherActivity" maxlength="500" rows="3" placeholder="Describe la actividad solicitada para evaluar su alcance, condiciones y viabilidad"></textarea><small>Esta solicitud quedará registrada para evaluación antes de confirmar el servicio.</small></label><label>Acompañante<select name="companionUserId" required><option value="">Seleccionar acompañante</option>${companionOptions}</select></label><label>Fecha<input name="serviceDate" type="date" min="${new Date().toLocaleDateString('en-CA')}" required /></label></div></section><section class="service-order-form-section"><h4><span aria-hidden="true">□</span> Programación</h4><div class="service-order-fields"><label>Hora de inicio<input name="startTime" type="time" required /></label><label>Duración<select name="hours" required><option value="">Seleccionar</option><option value="2">2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option></select></label></div></section><section class="service-order-form-section"><h4><span aria-hidden="true">⌖</span> Ubicación e indicaciones</h4><div class="service-order-fields"><label class="wide">Punto de encuentro<input name="address" type="text" maxlength="300" value="${escape(record.address || '')}" required /></label><label class="wide">Observaciones<textarea name="notes" maxlength="500" rows="3" placeholder="Indicaciones importantes para prestar el servicio"></textarea></label></div></section><div class="service-order-submit"><p class="crm-error" data-service-order-error role="alert"></p><button type="submit" class="crm-button primary"${companions.length ? '' : ' disabled'}>Crear orden de servicio</button></div></form><section class="service-order-history"><h3>Órdenes de servicio anteriores</h3>${orderList}</section></div>`;
   }
 
   async function openDetail(id) {
@@ -684,6 +682,19 @@
     activity?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => activity?.focus(), 350);
   });
+  document.addEventListener('change', (event) => {
+    const activity = event.target.closest('[data-service-order-form] select[name="activity"]');
+    if (!activity) return;
+    const form = activity.closest('[data-service-order-form]');
+    const otherField = form.querySelector('.service-order-other');
+    const description = form.elements.otherActivity;
+    const isOther = activity.value === '__other__';
+    otherField.hidden = !isOther;
+    description.disabled = !isOther;
+    description.required = isOther;
+    if (isOther) description.focus();
+    else description.value = '';
+  });
   document.addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-service-order-form]');
     if (!form) return;
@@ -692,11 +703,12 @@
     const submit = form.querySelector('[type="submit"]');
     const error = form.querySelector('[data-service-order-error]');
     const data = new FormData(form);
+    const activity = data.get('activity') === '__other__' ? `Otra actividad por evaluar: ${String(data.get('otherActivity') || '').trim()}` : data.get('activity');
     submit.disabled = true;
     submit.textContent = 'Guardando…';
     error.textContent = '';
     try {
-      await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders`, { method: 'POST', body: JSON.stringify({ activity: data.get('activity'), companionUserId: data.get('companionUserId'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
+      await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders`, { method: 'POST', body: JSON.stringify({ activity, companionUserId: data.get('companionUserId'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
       await openDetail(form.dataset.serviceOrderForm);
       const ordersTab = dialog.querySelector('[data-client-tab="orders"]');
       ordersTab.click();
