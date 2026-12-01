@@ -115,6 +115,16 @@
     return new Date(`${value}T12:00:00-05:00`);
   }
 
+  function nextDateForWeekday(weekday) {
+    const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const target = weekdays.indexOf(weekday);
+    const today = companionDate(bogotaDateKey());
+    const current = (today.getDay() + 6) % 7;
+    if (target < 0) return bogotaDateKey();
+    today.setDate(today.getDate() + ((target - current + 7) % 7));
+    return companionDateKey(today);
+  }
+
   function renderCompanionWeek() {
     const selected = companionDate(companionSelectedDate || bogotaDateKey());
     const monday = new Date(selected);
@@ -478,13 +488,17 @@
     const data = parseJson(record.activityPreferences, {});
     const activities = Array.isArray(data.selectedActivities) ? data.selectedActivities : [];
     const ranges = Array.isArray(data.timeRanges) ? data.timeRanges : [];
+    const serviceOrders = Array.isArray(record.serviceOrders) ? record.serviceOrders : [];
     const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
     const calendar = `<div class="weekly-calendar" aria-label="Disponibilidad semanal">${days.map((day) => {
       const slots = activities.flatMap((activity) => {
         const range = ranges.find((item) => item.activityId === activity.id);
         return range && Array.isArray(range.days) && range.days.includes(day) ? [{ title: activity.title, start: range.startTime, end: range.endTime, hours: range.hoursPerDay, adjusted: range.requestedHoursPerDay && Number(range.requestedHoursPerDay) !== Number(range.hoursPerDay) }] : [];
       }).sort((first, second) => String(first.start || '24:00').localeCompare(String(second.start || '24:00')));
-      return `<article class="calendar-day"><h4>${day}</h4>${slots.length ? slots.map((slot) => `<div class="calendar-slot"><strong>${escape(slot.title)}</strong><span>${escape(slot.start && slot.end ? `${slot.start}–${slot.end}` : 'Horario sin registrar')}${slot.hours ? ` · ${escape(slot.hours)} h` : ''}</span>${slot.adjusted ? '<small>Ajustado en la visita</small>' : ''}</div>`).join('') : '<p>Sin disponibilidad registrada</p>'}</article>`;
+      return `<article class="calendar-day"><h4>${day}</h4>${slots.length ? slots.map((slot) => {
+        const scheduled = serviceOrders.some((order) => order.activity === slot.title && order.status !== 'completed' && new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long' }).format(new Date(`${order.serviceDate}T12:00:00-05:00`)).toLocaleLowerCase('es') === day.toLocaleLowerCase('es'));
+        return `<div class="calendar-slot"><strong>${escape(slot.title)}</strong><span>${escape(slot.start && slot.end ? `${slot.start}–${slot.end}` : 'Horario sin registrar')}${slot.hours ? ` · ${escape(slot.hours)} h` : ''}</span>${slot.adjusted ? '<small>Ajustado en la visita</small>' : ''}${scheduled ? '<span class="calendar-order-state">Orden agendada ✓</span>' : `<button type="button" class="calendar-order-action" data-schedule-activity="${escape(slot.title)}" data-schedule-weekday="${escape(day)}" data-schedule-time="${escape(slot.start || '')}" data-schedule-hours="${escape(slot.hours || '')}">Agendar orden</button>`}</div>`;
+      }).join('') : '<p>Sin disponibilidad registrada</p>'}</article>`;
     }).join('')}</div>`;
     const transportModes = { 'trusted-taxi': 'Cuenta con taxi de confianza', 'authorize-taxi': 'Autoriza buscar y coordinar un taxi de un tercero', 'not-needed': 'Actividad en casa o traslado resuelto por la persona', pending: 'Por definir' };
     const taxiContacts = Array.isArray(data.taxiContacts) ? data.taxiContacts : [];
@@ -686,6 +700,21 @@
     const activity = dialog.querySelector('[data-service-order-form] select[name="activity"]');
     activity?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => activity?.focus(), 350);
+  });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-schedule-activity]');
+    if (!button) return;
+    const ordersTab = dialog.querySelector('[data-client-tab="orders"]');
+    ordersTab?.click();
+    const form = dialog.querySelector('[data-service-order-form]');
+    if (!form) return;
+    form.elements.activity.value = button.dataset.scheduleActivity;
+    form.elements.serviceDate.value = nextDateForWeekday(button.dataset.scheduleWeekday);
+    form.elements.startTime.value = button.dataset.scheduleTime || '';
+    form.elements.hours.value = button.dataset.scheduleHours || '';
+    form.elements.activity.dispatchEvent(new Event('change', { bubbles: true }));
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => form.elements.companionUserId.focus(), 350);
   });
   document.addEventListener('change', (event) => {
     const activity = event.target.closest('[data-service-order-form] select[name="activity"]');
