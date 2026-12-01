@@ -128,7 +128,7 @@ const path = require('node:path');
       await page.locator('#client-form').waitFor({ state: 'visible' });
       await page.locator('[name=visitDate]').fill('2026-11-16');
       await page.locator('[name=visitTime]').fill('08:55');
-      assert.equal(await page.locator('[name=visitLocation]').isDisabled(), true);
+      assert.equal(await page.locator('[name=visitLocation]').isDisabled(), false);
       assert.equal(await page.locator('[name=fullName]').isDisabled(), true);
       assert.equal(await page.evaluate(() => sessionStorage.getItem('cbc-client-draft:qa-user')), null);
       await checkBounds('visit 1');
