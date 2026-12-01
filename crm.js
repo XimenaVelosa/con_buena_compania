@@ -3,6 +3,7 @@
   let user = null;
   let records = [];
   let scheduledVisits = [];
+  let accounts = [];
   let revision = 0;
   let detailId = null;
   let requestsRevision = 0;
@@ -45,6 +46,7 @@
     user = null;
     records = [];
     scheduledVisits = [];
+    accounts = [];
     revision++;
     requestsRevision++;
     requestPage = 1;
@@ -72,6 +74,7 @@
       $('#crm-app').hidden = true;
       $('#companion-name').textContent = user.displayName;
       $('#companion-app').hidden = false;
+      await loadCompanionOrders();
       return;
     }
     $('#companion-app').hidden = true;
@@ -89,6 +92,32 @@
     if (!value) return 'Sin fecha';
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
     return match ? `${match[3]}/${match[2]}/${match[1]}` : String(value);
+  }
+
+  function bogotaDateKey() {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const part = (type) => parts.find((item) => item.type === type)?.value || '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+
+  async function loadCompanionOrders() {
+    if (!user || user.role !== 'companion') return;
+    const serviceDate = bogotaDateKey();
+    const container = $('#companion-orders');
+    const refreshButton = $('#companion-refresh');
+    $('#companion-date').textContent = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+    $('#companion-status').textContent = '';
+    refreshButton.disabled = true;
+    container.innerHTML = '<p class="empty-state">Cargando tus servicios…</p>';
+    try {
+      const orders = await api(`/companion/orders?date=${encodeURIComponent(serviceDate)}`);
+      container.innerHTML = orders.length ? orders.map((order) => {
+        const started = order.status === 'in_progress' && order.startedAt;
+        const startedTime = started ? new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' }).format(new Date(order.startedAt)) : '';
+        return `<article class="companion-order ${started ? 'started' : ''}"><div class="companion-order-time"><strong>${escape(order.startTime)}</strong><span>${escape(order.hours)} horas</span></div><div><span class="companion-order-state">${started ? `Iniciado a las ${escape(startedTime)}` : 'Pendiente'}</span><h3>${escape(order.clientName)}</h3><p>${escape(order.activity)}</p><div class="meeting-point"><small>Punto de encuentro</small><strong>${escape(order.address)}</strong></div>${order.notes ? `<p class="companion-order-notes">${escape(order.notes)}</p>` : ''}</div><div class="companion-order-actions"><a class="crm-button secondary" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}" target="_blank" rel="noopener noreferrer">Abrir mapa</a><button type="button" class="crm-button primary" data-start-service="${escape(order.id)}"${started ? ' disabled' : ''}>${started ? 'Servicio iniciado' : 'Iniciar servicio'}</button></div></article>`;
+      }).join('') : '<div class="empty-state"><p>No tienes servicios asignados para hoy.</p></div>';
+    } catch (error) { container.replaceChildren(); $('#companion-status').textContent = error.message; }
+    finally { refreshButton.disabled = false; }
   }
 
   function quotationLink(request, clientId = '') {
@@ -136,11 +165,12 @@
     document.querySelectorAll('[data-refresh]').forEach((button) => { button.disabled = true; });
     if (!records.length) for (const selector of ['#recent-records', '#client-records', '#visit-records']) $(selector).innerHTML = '<p class="empty-state" role="status">Cargando registros…</p>';
     try {
-      const [result, scheduled] = await Promise.all([api('/clients'), api('/service-requests/scheduled')]);
+      const [result, scheduled, users] = await Promise.all([api('/clients'), api('/service-requests/scheduled'), api('/users')]);
       if (currentRevision !== revision || !user) return;
       if (!Array.isArray(result)) throw new Error('El sistema no devolvió un listado válido.');
       records = result;
       scheduledVisits = Array.isArray(scheduled) ? scheduled : [];
+      accounts = Array.isArray(users) ? users : [];
       notice('');
       render();
     } catch (error) {
@@ -302,6 +332,7 @@
     $('#refresh-users').disabled = true;
     try {
       const users = await api('/users');
+      accounts = Array.isArray(users) ? users : [];
       $('#users-list').innerHTML = users.length ? users.map((account) => `<article class="user-row"><span class="person-avatar ${account.role === 'admin' ? 'purple-bg' : 'teal-bg'}" aria-hidden="true">${escape(account.displayName.charAt(0).toUpperCase())}</span><div class="user-row-identity"><strong>${escape(account.displayName)}</strong><span>@${escape(account.username)}${account.id === user.id ? ' · Tu cuenta' : ''}</span></div><span class="user-role-badge ${escape(account.role)}">${account.role === 'admin' ? 'Administrador' : 'Acompañante'}</span><div class="user-row-actions"><button type="button" class="user-reset-trigger" data-reset-user="${escape(account.id)}">Restablecer contraseña</button>${account.id !== user.id ? `<button type="button" class="record-delete-button" data-delete-user="${escape(account.id)}" data-delete-name="${escape(account.displayName)}">Eliminar</button>` : ''}</div><form class="user-reset-form" data-user-password-form="${escape(account.id)}"${account.id === user.id ? ' data-current-user="true"' : ''} hidden><p>Asigna una contraseña nueva de mínimo 12 caracteres.</p><label>Nueva contraseña<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><label>Confirmar contraseña<input name="confirmation" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><p class="crm-error" data-password-error role="alert"></p><div><button type="button" class="crm-button secondary" data-cancel-reset>Cancelar</button><button type="submit" class="crm-button primary">Guardar nueva contraseña</button></div></form></article>`).join('') : '<div class="empty-state">No hay usuarios registrados.</div>';
       status.textContent = `${users.length} usuario${users.length === 1 ? '' : 's'} registrado${users.length === 1 ? '' : 's'}`;
     } catch (error) { status.textContent = error.message; }
@@ -454,9 +485,11 @@
       activities = Array.isArray(previous) ? previous : [];
     }
     const options = activities.map((activity) => `<option value="${escape(activity)}">${escape(activity)}</option>`).join('');
+    const companions = accounts.filter((account) => account.role === 'companion');
+    const companionOptions = companions.map((account) => `<option value="${escape(account.id)}">${escape(account.displayName)}</option>`).join('');
     const orders = Array.isArray(record.serviceOrders) ? record.serviceOrders : [];
-    const orderList = orders.length ? `<div class="service-order-list">${orders.slice().reverse().map((order) => `<article><div><span class="visit-status pending">Programada</span><h4>${escape(order.activity)}</h4><p>${escape(`${date(order.serviceDate)} · ${order.startTime} · ${order.hours} horas`)}</p><small>${escape(order.address)}</small>${order.notes ? `<small>${escape(order.notes)}</small>` : ''}</div></article>`).join('')}</div>` : '<p class="empty-state">Este cliente todavía no tiene órdenes de servicio.</p>';
-    return `<div class="service-orders-panel"><section><h3>Nueva orden de servicio</h3><p>Agenda un acompañamiento para este cliente.</p><form data-service-order-form="${escape(record.id)}"><div class="field-grid"><label class="wide">Actividad<select name="activity" required><option value="">Seleccionar actividad</option>${options}</select></label><label>Fecha<input name="serviceDate" type="date" min="${new Date().toLocaleDateString('en-CA')}" required /></label><label>Hora de inicio<input name="startTime" type="time" required /></label><label>Duración<select name="hours" required><option value="">Seleccionar</option><option value="2">2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option></select></label><label class="wide">Dirección<input name="address" type="text" maxlength="300" value="${escape(record.address || '')}" required /></label><label class="wide">Observaciones<textarea name="notes" maxlength="500" rows="3" placeholder="Indicaciones importantes para prestar el servicio"></textarea></label></div><div class="form-actions"><button type="submit" class="crm-button primary">Crear orden de servicio</button></div><p class="crm-error" data-service-order-error role="alert"></p></form></section><section><h3>Órdenes programadas</h3>${orderList}</section></div>`;
+    const orderList = orders.length ? `<div class="service-order-list">${orders.slice().reverse().map((order) => `<article><div><span class="visit-status ${order.status === 'in_progress' ? 'completed' : 'pending'}">${order.status === 'in_progress' ? 'En curso' : 'Programada'}</span><h4>${escape(order.activity)}</h4><p>${escape(`${date(order.serviceDate)} · ${order.startTime} · ${order.hours} horas`)}</p><small>${escape(order.address)}</small><small>Acompañante: ${escape(order.assignedCompanionName || 'Sin asignar')}</small>${order.notes ? `<small>${escape(order.notes)}</small>` : ''}</div></article>`).join('')}</div>` : '<p class="empty-state">Este cliente todavía no tiene órdenes de servicio.</p>';
+    return `<div class="service-orders-panel"><section><h3>Nueva orden de servicio</h3><p>Agenda un acompañamiento para este cliente.</p>${companions.length ? '' : '<p class="notice">Crea al menos un usuario con rol Acompañante antes de programar la orden.</p>'}<form data-service-order-form="${escape(record.id)}"><div class="field-grid"><label class="wide">Actividad<select name="activity" required><option value="">Seleccionar actividad</option>${options}</select></label><label>Acompañante<select name="companionUserId" required><option value="">Seleccionar acompañante</option>${companionOptions}</select></label><label>Fecha<input name="serviceDate" type="date" min="${new Date().toLocaleDateString('en-CA')}" required /></label><label>Hora de inicio<input name="startTime" type="time" required /></label><label>Duración<select name="hours" required><option value="">Seleccionar</option><option value="2">2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option></select></label><label class="wide">Punto de encuentro<input name="address" type="text" maxlength="300" value="${escape(record.address || '')}" required /></label><label class="wide">Observaciones<textarea name="notes" maxlength="500" rows="3" placeholder="Indicaciones importantes para prestar el servicio"></textarea></label></div><div class="form-actions"><button type="submit" class="crm-button primary"${companions.length ? '' : ' disabled'}>Crear orden de servicio</button></div><p class="crm-error" data-service-order-error role="alert"></p></form></section><section><h3>Órdenes programadas</h3>${orderList}</section></div>`;
   }
 
   async function openDetail(id) {
@@ -501,6 +534,18 @@
   }
   $('#logout-button').addEventListener('click', logout);
   $('#companion-logout').addEventListener('click', logout);
+  $('#companion-refresh').addEventListener('click', loadCompanionOrders);
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-start-service]');
+    if (!button) return;
+    button.disabled = true;
+    button.textContent = 'Iniciando…';
+    $('#companion-status').textContent = '';
+    try {
+      await api(`/companion/orders/${encodeURIComponent(button.dataset.startService)}/start`, { method: 'POST', body: '{}' });
+      await loadCompanionOrders();
+    } catch (error) { $('#companion-status').textContent = error.message; button.disabled = false; button.textContent = 'Iniciar servicio'; }
+  });
   $('#toggle-new-user-password').addEventListener('click', () => {
     const input = $('#new-user-password');
     input.type = input.type === 'password' ? 'text' : 'password';
@@ -606,7 +651,7 @@
     submit.textContent = 'Guardando…';
     error.textContent = '';
     try {
-      await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders`, { method: 'POST', body: JSON.stringify({ activity: data.get('activity'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
+      await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders`, { method: 'POST', body: JSON.stringify({ activity: data.get('activity'), companionUserId: data.get('companionUserId'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
       await openDetail(form.dataset.serviceOrderForm);
       const ordersTab = dialog.querySelector('[data-client-tab="orders"]');
       ordersTab.click();

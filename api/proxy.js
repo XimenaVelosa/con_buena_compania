@@ -18,7 +18,9 @@ module.exports = async function handler(request, response) {
   const usersRoute = (path === '/users' && ['GET', 'POST'].includes(request.method))
     || (/^\/users\/[a-f0-9-]{36}\/password$/.test(path) && request.method === 'PATCH')
     || (/^\/users\/[a-f0-9-]{36}$/.test(path) && request.method === 'DELETE');
-  if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute && !usersRoute) {
+  const companionRoute = (path === '/companion/orders' && request.method === 'GET')
+    || (/^\/companion\/orders\/[a-f0-9-]{36}\/start$/.test(path) && request.method === 'POST');
+  if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute && !usersRoute && !companionRoute) {
     response.status(404).json({ message: 'Ruta no disponible.' }); return;
   }
   if (['POST', 'PATCH', 'DELETE'].includes(request.method) && request.headers['x-crm-request'] !== '1') {
@@ -35,6 +37,8 @@ module.exports = async function handler(request, response) {
     if (path === '/service-requests' && request.method === 'GET' && page !== null) {
       upstreamUrl.searchParams.set('page', page);
     }
+    const serviceDate = requestUrl.searchParams.get('date');
+    if (path === '/companion/orders' && request.method === 'GET' && serviceDate !== null) upstreamUrl.searchParams.set('date', serviceDate);
     const upstream = await fetch(upstreamUrl, {
       method: request.method, headers, redirect: 'error', signal: AbortSignal.timeout(20000),
       ...(['POST', 'PATCH'].includes(request.method) ? { body: typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {}) } : {}),
