@@ -480,7 +480,7 @@
       const slots = activities.flatMap((activity) => {
         const range = ranges.find((item) => item.activityId === activity.id);
         return range && Array.isArray(range.days) && range.days.includes(day) ? [{ title: activity.title, start: range.startTime, end: range.endTime, hours: range.hoursPerDay, adjusted: range.requestedHoursPerDay && Number(range.requestedHoursPerDay) !== Number(range.hoursPerDay) }] : [];
-      });
+      }).sort((first, second) => String(first.start || '24:00').localeCompare(String(second.start || '24:00')));
       return `<article class="calendar-day"><h4>${day}</h4>${slots.length ? slots.map((slot) => `<div class="calendar-slot"><strong>${escape(slot.title)}</strong><span>${escape(slot.start && slot.end ? `${slot.start}–${slot.end}` : 'Horario sin registrar')}${slot.hours ? ` · ${escape(slot.hours)} h` : ''}</span>${slot.adjusted ? '<small>Ajustado en la visita</small>' : ''}</div>`).join('') : '<p>Sin disponibilidad registrada</p>'}</article>`;
     }).join('')}</div>`;
     const transportModes = { 'trusted-taxi': 'Cuenta con taxi de confianza', 'authorize-taxi': 'Autoriza buscar y coordinar un taxi de un tercero', 'not-needed': 'Actividad en casa o traslado resuelto por la persona', pending: 'Por definir' };
