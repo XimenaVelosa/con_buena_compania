@@ -535,6 +535,11 @@
       $('#detail-visit-date').textContent = `Visita: ${date(record.visitDate)}`;
       dialog.querySelectorAll('[data-client-tab]').forEach((tab) => tab.classList.toggle('active', tab.dataset.clientTab === 'report'));
       $('#detail-content').innerHTML = `<div data-client-panel="report">${buildClientReport(record)}</div><div data-client-panel="orders" hidden>${serviceOrdersContent(record)}</div>`;
+      const serviceActivityLabel = dialog.querySelector('[data-service-order-form] select[name="activity"]')?.closest('label');
+      if (serviceActivityLabel) {
+        if (serviceActivityLabel.firstChild?.nodeType === Node.TEXT_NODE) serviceActivityLabel.firstChild.textContent = 'Actividad del servicio';
+        serviceActivityLabel.querySelector(':scope > small')?.remove();
+      }
     } catch (error) {
       if (dialog.open && detailId === id) { $('#detail-title').textContent = 'No se pudo abrir la ficha'; $('#detail-content').textContent = error.message; }
     }
