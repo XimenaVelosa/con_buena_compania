@@ -36,6 +36,11 @@ const closingPanel = document.querySelector('#emergency-use-guardian')?.closest(
 for (const name of ['outingConditions', 'transportPlan', 'visitConclusion', 'recommendedServices', 'nextContact']) {
   form.elements[name]?.closest('label')?.remove();
 }
+const finalNotesField = form.elements.finalNotes?.closest('label');
+if (finalNotesField) {
+  finalNotesField.classList.add('wide', 'final-notes-field');
+  form.elements.finalNotes.rows = 7;
+}
 if (closingPanel) {
   closingPanel.querySelector('.section-heading h2').textContent = 'Contacto de emergencia y cierre';
   closingPanel.querySelector('.section-heading p').textContent = 'Registra los contactos de emergencia y cualquier observación final relevante.';
