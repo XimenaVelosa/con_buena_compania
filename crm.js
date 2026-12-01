@@ -317,7 +317,8 @@
     ['07 · Actividades que le interesaría contratar', [['independentActivities', 'Actividades de interés'], ['independenceNotes', 'Observaciones sobre las actividades'], ['activityPreferences', 'Alcance, exclusiones y coordinación de taxi']]],
     ['08 · Preferencias y afinidades', [['preferences', 'Pasatiempos y temas de conversación']]],
     ['09 · Entorno y seguridad', [['homeAccessConditions', 'Condiciones del entorno'], ['medicationSupport', 'Medicamentos y procedimientos'], ['personalCareSupport', 'Cuidado personal'], ['homeSafetyNotes', 'Seguridad'], ['homeSafetyConditions', 'Condiciones especiales']]],
-    ['10 · Contacto de emergencia y cierre', [['emergencyContacts', 'Contactos de emergencia'], ['finalNotes', 'Observaciones finales']]],
+    ['10 · Contacto de emergencia', [['emergencyContacts', 'Contactos de emergencia']]],
+    ['11 · Observaciones finales', [['finalNotes', 'Observaciones finales']]],
   ];
 
   function authorizationText(value) {
@@ -374,7 +375,8 @@
     ['report-summary', 'Resumen general'], ['report-visit', 'Datos de la visita'], ['report-authorization', 'Autorizaciones'],
     ['report-person', 'Información de la persona'], ['report-guardian', 'Solicitud y acudiente'], ['report-mobility', 'Movilidad'],
     ['report-senses', 'Visión y audición'], ['report-activities', 'Actividades y horarios'], ['report-preferences', 'Preferencias'],
-    ['report-environment', 'Entorno y seguridad'], ['report-closing', 'Cierre'],
+    ['report-environment', 'Entorno y seguridad'], ['report-emergency', 'Contacto de emergencia'],
+    ['report-closing', 'Observaciones finales'],
   ];
 
   function reportValue(record, key) {
@@ -438,8 +440,9 @@
     const activities = reportSection('report-activities', '07', 'Actividades, alcance y disponibilidad', 'Actividades acordadas y horarios registrados.', activitiesReport(record));
     const affinities = reportSection('report-preferences', '08', 'Preferencias y afinidades', '', reportFields(record, sections[7][1]));
     const environment = reportSection('report-environment', '09', 'Entorno y seguridad', 'Condiciones generales del entorno y apoyos.', reportFields(record, sections[8][1]));
-    const closing = reportSection('report-closing', '10', 'Contacto de emergencia y cierre', '', reportFields(record, sections[9][1]));
-    return `<div class="client-report-layout">${menu}<main class="client-report-main">${summary}${visit}${auth}${person}${guardian}${mobility}${senses}${activities}${affinities}${environment}${closing}</main></div>`;
+    const emergency = reportSection('report-emergency', '10', 'Contacto de emergencia', 'Personas registradas para atender una situación de emergencia.', reportFields(record, sections[9][1]));
+    const closing = reportSection('report-closing', '11', 'Observaciones finales', 'Notas de cierre registradas durante la visita.', reportFields(record, sections[10][1]));
+    return `<div class="client-report-layout">${menu}<main class="client-report-main">${summary}${visit}${auth}${person}${guardian}${mobility}${senses}${activities}${affinities}${environment}${emergency}${closing}</main></div>`;
   }
 
   function serviceOrdersContent(record) {
