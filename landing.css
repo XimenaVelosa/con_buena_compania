@@ -164,7 +164,8 @@ h2{margin:0 0 18px;font-size:clamp(32px,7.8vw,47px);line-height:1.14;letter-spac
   .request-days input[type=checkbox]:checked{border-color:Highlight;background:Highlight;color:HighlightText}
   .request-days input[type=checkbox]:focus-visible{outline-color:CanvasText}
 }
-.request-policy{display:inline-block;margin-top:8px;color:var(--purple);font-size:13px;text-decoration:underline}
+.request-policy{display:block;width:max-content;max-width:100%;margin-top:8px;color:var(--purple);font-size:13px;text-decoration:underline}
+#request-next{display:flex;margin-top:16px}
 .request-error{margin:8px 0;color:#a63049;font-size:14px}
 .request-error:empty{display:none}
 .request-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:16px}
