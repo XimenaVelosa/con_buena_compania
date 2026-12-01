@@ -212,9 +212,10 @@
     $('#schedule-visit-error').textContent = '';
     $('#schedule-visit-person').textContent = `${scheduledRequest.fullName} · ${scheduledRequest.phone}`;
     const availability = Array.isArray(scheduledRequest.activityAvailability) ? scheduledRequest.activityAvailability : [];
+    const requestedActivity = (title, days, hours) => `<li><strong>${escape(title)}</strong><div class="requested-activity-meta"><span class="requested-days">${escape((days || []).join(', ') || 'Días sin registrar')}</span><span class="requested-hours">${escape(hours)} horas al día</span></div></li>`;
     $('#schedule-visit-activities').innerHTML = availability.length
-      ? availability.map((activity) => `<li><strong>${escape(activity.title)}</strong>${escape(activity.days.join(', '))} · ${escape(activity.hoursPerDay)} horas al día</li>`).join('')
-      : scheduledRequest.activities.map((activity) => `<li><strong>${escape(activity)}</strong>${escape(scheduledRequest.days.join(', '))} · ${escape(scheduledRequest.hoursPerDay)} horas al día</li>`).join('');
+      ? availability.map((activity) => requestedActivity(activity.title, activity.days, activity.hoursPerDay)).join('')
+      : scheduledRequest.activities.map((activity) => requestedActivity(activity, scheduledRequest.days, scheduledRequest.hoursPerDay)).join('');
     scheduleVisitDialog.showModal();
   }
 
