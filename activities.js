@@ -30,6 +30,13 @@
     const [hours, mins] = String(value || '').split(':').map(Number);
     return Number.isFinite(hours) && Number.isFinite(mins) ? (hours * 60) + mins : NaN;
   };
+  const endTimeFor = (startTime, hoursPerDay) => {
+    const start = minutes(startTime);
+    const duration = Number(hoursPerDay) * 60;
+    if (!Number.isFinite(start) || !Number.isFinite(duration)) return '';
+    const end = (start + duration) % (24 * 60);
+    return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+  };
   const readTimeRanges = () => [...options.querySelectorAll('.activity-time-range')].map((range) => ({
     activityId: range.dataset.activityId,
     days: JSON.parse(range.dataset.days || '[]'),
@@ -69,7 +76,18 @@
         const time = create('input');
         time.type = 'time';
         time.dataset[key === 'start' ? 'timeStart' : 'timeEnd'] = '';
-        time.value = saved?.[`${key}Time`] || '';
+        time.value = key === 'end' && saved?.startTime
+          ? endTimeFor(saved.startTime, requested.hoursPerDay)
+          : saved?.[`${key}Time`] || '';
+        if (key === 'end') {
+          time.readOnly = true;
+          time.setAttribute('aria-readonly', 'true');
+        } else {
+          time.addEventListener('input', () => {
+            range.querySelector('[data-time-end]').value = endTimeFor(time.value, requested.hoursPerDay);
+            form.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+        }
         field.append(time); fields.append(field);
       }
       range.append(legend, fields);
@@ -170,7 +188,9 @@
         const range = options.querySelector(`.activity-time-range[data-activity-id="${CSS.escape(saved.activityId || '')}"]`);
         if (!range) return;
         range.querySelector('[data-time-start]').value = saved.startTime || '';
-        range.querySelector('[data-time-end]').value = saved.endTime || '';
+        range.querySelector('[data-time-end]').value = saved.startTime
+          ? endTimeFor(saved.startTime, range.dataset.hoursPerDay)
+          : saved.endTime || '';
       });
     }
     const savedMode = savedDraft?.transportMode || selection?.transportMode;
@@ -251,7 +271,7 @@
       const end = range.querySelector('[data-time-end]');
       const expected = Number(range.dataset.hoursPerDay);
       if (!start.value || !end.value) { error.textContent = 'Pregunta y registra la hora de inicio y de finalización de cada actividad solicitada.'; (start.value ? end : start).focus(); return false; }
-      const duration = minutes(end.value) - minutes(start.value);
+      const duration = (minutes(end.value) - minutes(start.value) + (24 * 60)) % (24 * 60);
       if (duration <= 0) { error.textContent = 'La hora de finalización debe ser posterior a la hora de inicio.'; end.focus(); return false; }
       if (Number.isFinite(expected) && duration !== expected * 60) { error.textContent = `La franja debe tener exactamente ${expected} horas, según la solicitud.`; end.focus(); return false; }
     }
