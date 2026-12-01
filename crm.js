@@ -102,7 +102,7 @@
     const initials = String(record.fullName || '?').trim().split(/\s+/).slice(0, 2).map((name) => name.charAt(0)).join('').toUpperCase();
     const quote = quotationLink(completedRequest, record.id);
     const status = completedRequest ? '<span class="visit-status completed">Visita realizada ✓</span>' : '';
-    return `<article class="record-card"><div class="record-person"><span class="person-avatar" aria-hidden="true">${escape(initials)}</span><div>${status}<h3>${escape(record.fullName)}</h3><p>${escape(visit ? record.visitLocation || 'Lugar sin registrar' : record.phone || 'Teléfono sin registrar')}</p></div></div><div class="record-meta"><strong>${escape(visit ? `Visita: ${date(record.visitDate)}` : record.address || 'Dirección sin registrar')}</strong><span>${escape(visit ? record.visitAgentName || 'Responsable sin registrar' : `Registro: ${date(record.createdAt)}`)}</span></div><div class="record-actions"><button type="button" class="crm-button secondary" data-detail="${escape(record.id)}">${visit ? 'Ver informe' : 'Ver ficha'} →</button>${quote}</div></article>`;
+    return `<article class="record-card"><div class="record-person"><span class="person-avatar" aria-hidden="true">${escape(initials)}</span><div>${status}<h3>${escape(record.fullName)}</h3><p>${escape(visit ? record.visitLocation || 'Lugar sin registrar' : record.phone || 'Teléfono sin registrar')}</p></div></div><div class="record-meta"><strong>${escape(visit ? `Visita: ${date(record.visitDate)}` : record.address || 'Dirección sin registrar')}</strong><span>${escape(visit ? record.visitAgentName || 'Responsable sin registrar' : `Registro: ${date(record.createdAt)}`)}</span></div><div class="record-actions"><button type="button" class="crm-button secondary" data-detail="${escape(record.id)}">${visit ? 'Ver informe' : 'Ver ficha'} →</button>${quote}<button type="button" class="record-delete-button" data-delete-client="${escape(record.id)}" data-delete-name="${escape(record.fullName)}">Eliminar</button></div></article>`;
   }
 
   function renderList(selector, data, visit = false) {
@@ -124,7 +124,7 @@
     const visits = records.filter((record) => plain([record.fullName, record.visitLocation, record.visitAgentName].join(' ')).includes(visitQuery));
     const pending = scheduledVisits.filter((record) => record.scheduledVisit?.status !== 'completed' && plain([record.fullName, record.scheduledVisit?.visitLocation, record.scheduledVisit?.visitAgentName].join(' ')).includes(visitQuery));
     const completedByClient = new Map(scheduledVisits.filter((record) => record.scheduledVisit?.status === 'completed' && record.scheduledVisit.clientId).map((record) => [record.scheduledVisit.clientId, record]));
-    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span>${record.scheduledVisit.visitAddressDetails ? `<small>${escape(`Acceso: ${record.scheduledVisit.visitAddressDetails}`)}</small>` : ''}<small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><div class="record-actions">${quotationLink(record)}<button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button></div></article>`).join('');
+    const pendingHtml = pending.map((record) => `<article class="record-card pending-visit-card"><div class="record-person"><span class="person-avatar teal-bg" aria-hidden="true">◷</span><div><span class="visit-status pending">Pendiente por visitar</span><h3>${escape(record.fullName)}</h3><p>${escape(record.phone)}</p></div></div><div class="record-meta"><strong>${escape(`${date(record.scheduledVisit.visitDate)} · ${record.scheduledVisit.visitTime}`)}</strong><span>${escape(record.scheduledVisit.visitLocation)}</span>${record.scheduledVisit.visitAddressDetails ? `<small>${escape(`Acceso: ${record.scheduledVisit.visitAddressDetails}`)}</small>` : ''}<small>${escape(`Responsable: ${record.scheduledVisit.visitAgentName}`)}</small></div><div class="record-actions">${quotationLink(record)}<button type="button" class="crm-button schedule-secondary" data-start-visit="${escape(record.id)}">Iniciar visita</button><button type="button" class="record-delete-button" data-delete-request="${escape(record.id)}" data-delete-name="${escape(record.fullName)}">Eliminar</button></div></article>`).join('');
     const completedHtml = visits.map((record) => recordCard(record, true, completedByClient.get(record.id))).join('');
     $('#visit-records').innerHTML = pendingHtml + completedHtml || '<div class="empty-state"><p>No hay visitas para mostrar.</p></div>';
     $('#visits-count').textContent = `${pending.length} pendientes · ${visits.length} realizadas`;
@@ -301,7 +301,7 @@
     $('#refresh-users').disabled = true;
     try {
       const users = await api('/users');
-      $('#users-list').innerHTML = users.length ? users.map((account) => `<article class="user-row"><span class="person-avatar ${account.role === 'admin' ? 'purple-bg' : 'teal-bg'}" aria-hidden="true">${escape(account.displayName.charAt(0).toUpperCase())}</span><div class="user-row-identity"><strong>${escape(account.displayName)}</strong><span>@${escape(account.username)}${account.id === user.id ? ' · Tu cuenta' : ''}</span></div><span class="user-role-badge ${escape(account.role)}">${account.role === 'admin' ? 'Administrador' : 'Acompañante'}</span><button type="button" class="user-reset-trigger" data-reset-user="${escape(account.id)}">Restablecer contraseña</button><form class="user-reset-form" data-user-password-form="${escape(account.id)}"${account.id === user.id ? ' data-current-user="true"' : ''} hidden><p>Asigna una contraseña nueva de mínimo 12 caracteres.</p><label>Nueva contraseña<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><label>Confirmar contraseña<input name="confirmation" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><p class="crm-error" data-password-error role="alert"></p><div><button type="button" class="crm-button secondary" data-cancel-reset>Cancelar</button><button type="submit" class="crm-button primary">Guardar nueva contraseña</button></div></form></article>`).join('') : '<div class="empty-state">No hay usuarios registrados.</div>';
+      $('#users-list').innerHTML = users.length ? users.map((account) => `<article class="user-row"><span class="person-avatar ${account.role === 'admin' ? 'purple-bg' : 'teal-bg'}" aria-hidden="true">${escape(account.displayName.charAt(0).toUpperCase())}</span><div class="user-row-identity"><strong>${escape(account.displayName)}</strong><span>@${escape(account.username)}${account.id === user.id ? ' · Tu cuenta' : ''}</span></div><span class="user-role-badge ${escape(account.role)}">${account.role === 'admin' ? 'Administrador' : 'Acompañante'}</span><div class="user-row-actions"><button type="button" class="user-reset-trigger" data-reset-user="${escape(account.id)}">Restablecer contraseña</button>${account.id !== user.id ? `<button type="button" class="record-delete-button" data-delete-user="${escape(account.id)}" data-delete-name="${escape(account.displayName)}">Eliminar</button>` : ''}</div><form class="user-reset-form" data-user-password-form="${escape(account.id)}"${account.id === user.id ? ' data-current-user="true"' : ''} hidden><p>Asigna una contraseña nueva de mínimo 12 caracteres.</p><label>Nueva contraseña<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><label>Confirmar contraseña<input name="confirmation" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label><p class="crm-error" data-password-error role="alert"></p><div><button type="button" class="crm-button secondary" data-cancel-reset>Cancelar</button><button type="submit" class="crm-button primary">Guardar nueva contraseña</button></div></form></article>`).join('') : '<div class="empty-state">No hay usuarios registrados.</div>';
       status.textContent = `${users.length} usuario${users.length === 1 ? '' : 's'} registrado${users.length === 1 ? '' : 's'}`;
     } catch (error) { status.textContent = error.message; }
     finally { $('#refresh-users').disabled = false; }
@@ -513,6 +513,17 @@
     const cancel = event.target.closest('[data-cancel-reset]');
     if (cancel) { const form = cancel.closest('[data-user-password-form]'); form.reset(); form.hidden = true; }
   });
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-delete-user]');
+    if (!button) return;
+    if (!window.confirm(`¿Eliminar definitivamente el usuario ${button.dataset.deleteName}? Perderá de inmediato el acceso al CRM.`)) return;
+    button.disabled = true;
+    try {
+      await api(`/users/${encodeURIComponent(button.dataset.deleteUser)}`, { method: 'DELETE' });
+      await loadUsers();
+      notice('Usuario eliminado correctamente.');
+    } catch (error) { notice(error.message); button.disabled = false; }
+  });
   document.addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-user-password-form]');
     if (!form) return;
@@ -708,6 +719,19 @@
       notice(error.message);
       button.disabled = false;
     }
+  });
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-delete-client]');
+    if (!button) return;
+    event.preventDefault();
+    if (!window.confirm(`¿Eliminar definitivamente la ficha y la visita de ${button.dataset.deleteName}? Esta acción no se puede deshacer.`)) return;
+    button.disabled = true;
+    try {
+      await api(`/clients/${encodeURIComponent(button.dataset.deleteClient)}`, { method: 'DELETE' });
+      if (detailId === button.dataset.deleteClient && dialog.open) dialog.close();
+      await refresh();
+      notice('Cliente y registro de visita eliminados correctamente.');
+    } catch (error) { notice(error.message); button.disabled = false; }
   });
   $('#schedule-visit-form').addEventListener('submit', async (event) => {
     event.preventDefault();

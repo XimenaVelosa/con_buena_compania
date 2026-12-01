@@ -11,11 +11,13 @@ module.exports = async function handler(request, response) {
     || (path === '/service-requests/scheduled' && request.method === 'GET')
     || (/^\/service-requests\/[a-f0-9-]{36}$/.test(path) && request.method === 'DELETE')
     || (/^\/service-requests\/[a-f0-9-]{36}\/(?:schedule|quotation)$/.test(path) && request.method === 'POST');
-  const crmRoute = /^\/(?:auth\/(?:login|logout|session)|clients(?:\/(?:privacy-notice|activity-options|[a-f0-9-]{36}))?)$/.test(path)
-    && ['GET', 'POST'].includes(request.method);
+  const crmRoute = (/^\/(?:auth\/(?:login|logout|session)|clients(?:\/(?:privacy-notice|activity-options))?)$/.test(path)
+    && ['GET', 'POST'].includes(request.method))
+    || (/^\/clients\/[a-f0-9-]{36}$/.test(path) && ['GET', 'DELETE'].includes(request.method));
   const serviceOrderRoute = /^\/clients\/[a-f0-9-]{36}\/service-orders$/.test(path) && request.method === 'POST';
   const usersRoute = (path === '/users' && ['GET', 'POST'].includes(request.method))
-    || (/^\/users\/[a-f0-9-]{36}\/password$/.test(path) && request.method === 'PATCH');
+    || (/^\/users\/[a-f0-9-]{36}\/password$/.test(path) && request.method === 'PATCH')
+    || (/^\/users\/[a-f0-9-]{36}$/.test(path) && request.method === 'DELETE');
   if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute && !usersRoute) {
     response.status(404).json({ message: 'Ruta no disponible.' }); return;
   }
