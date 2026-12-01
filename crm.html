@@ -7,7 +7,7 @@
     <title>Con Buena Compañía · CRM</title>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/crm.css?v=20261201-1" />
+    <link rel="stylesheet" href="/crm.css?v=20261201-2" />
   </head>
   <body>
     <a class="skip-link" href="#crm-content">Ir al contenido</a>
@@ -19,7 +19,7 @@
         <a class="crm-back-to-site" href="/">Volver al sitio web</a>
       </div>
     </section>
-    <section id="companion-app" class="companion-dashboard" hidden><header><img src="/brand-logo.png" alt="Con Buena Compañía" /><div><p class="eyebrow purple">PORTAL DEL ACOMPAÑANTE</p><h1>Hola, <span id="companion-name">acompañante</span></h1><p id="companion-date"></p></div><button id="companion-logout" type="button" class="crm-button secondary">Cerrar sesión</button></header><main><div class="companion-heading"><div><h2>Servicios de hoy</h2><p>Selecciona un cliente cuando estés en el punto de encuentro para iniciar el servicio.</p></div><button id="companion-refresh" type="button" class="crm-button secondary">Actualizar</button></div><p id="companion-status" class="crm-error" role="status"></p><div id="companion-orders" class="companion-orders" aria-live="polite"></div></main></section>
+    <section id="companion-app" class="companion-dashboard" hidden><header><div><p class="eyebrow purple">PORTAL DEL ACOMPAÑANTE</p><h1 id="companion-name">Acompañante</h1></div><button id="companion-logout" type="button" class="crm-button secondary">Cerrar sesión</button></header><main><nav id="companion-week" class="companion-week" aria-label="Servicios por día de la semana"></nav><div class="companion-heading"><div><h2>Servicios</h2><p id="companion-services-date"></p><p>Selecciona un cliente cuando estés en el punto de encuentro para iniciar el servicio.</p></div><button id="companion-refresh" type="button" class="crm-button secondary">Actualizar</button></div><p id="companion-status" class="crm-error" role="status"></p><div id="companion-orders" class="companion-orders" aria-live="polite"></div></main></section>
     <div id="crm-app" class="crm-layout" hidden>
       <aside class="crm-sidebar"><a class="crm-brand" href="#home" aria-label="Con Buena Compañía, inicio"><img src="/brand-logo.png" alt="Con Buena Compañía" /></a><p class="sidebar-caption">GESTIÓN Y ACOMPAÑAMIENTO</p><nav class="crm-nav" aria-label="Menú principal"><a href="#home" data-route="home"><span aria-hidden="true">⌂</span>Inicio</a><a href="#requests" data-route="requests"><span aria-hidden="true">✉</span>Solicitudes</a><a href="#visits" data-route="visits"><span aria-hidden="true">▤</span>Visitas a clientes</a><a href="#clients" data-route="clients"><span aria-hidden="true">♧</span>Clientes</a><a href="#users" data-route="users"><span aria-hidden="true">♙</span>Usuarios</a></nav><div class="sidebar-bottom"><div class="sidebar-note"><span class="teal-dot"></span> Cada persona, una historia.</div><a class="crm-back-to-site" href="/">Volver al sitio web</a><button id="logout-button" type="button" class="crm-text-button">Cerrar sesión</button></div></aside>
       <div class="crm-workspace"><header class="crm-topbar"><span class="workspace-label">CRM · Con Buena Compañía</span><div class="admin-identity"><span class="admin-avatar" aria-hidden="true">A</span><div><strong id="admin-name">Administración</strong><small id="admin-role">Administrador</small></div></div></header>
@@ -128,7 +128,7 @@
     </dialog>
     <dialog id="quotation-dialog" class="client-detail quotation-dialog" aria-labelledby="quotation-title"><header class="detail-top quotation-toolbar"><div><p class="eyebrow purple">ANEXO 1</p><h2 id="quotation-title">Cotización comercial y orden de servicio</h2></div><div><button type="button" id="save-quotation" class="crm-button primary">Guardar cotización</button><button type="button" id="print-quotation" class="crm-button secondary">Imprimir / guardar PDF</button><button type="button" id="close-quotation" class="detail-close" aria-label="Cerrar cotización">×</button></div></header><div id="quotation-content" class="quotation-document"></div></dialog>
     <script src="/config.js"></script>
-    <script src="/crm.js?v=20261201-1" defer></script>
+    <script src="/crm.js?v=20261201-2" defer></script>
     <script src="/crm-requests.js?v=20261129-1" defer></script>
     <script src="/emergency-contacts.js" defer></script>
     <script src="/activities.js?v=20261129-4" defer></script>

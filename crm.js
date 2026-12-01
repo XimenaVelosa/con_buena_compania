@@ -13,6 +13,7 @@
   let quotationPrintTitle = 'Cotización 1';
   let quotationRequestId = null;
   let quotationClientId = null;
+  let companionSelectedDate = '';
   const dialog = $('#client-detail');
   const scheduleVisitDialog = $('#schedule-visit-dialog');
   const quotationDialog = $('#quotation-dialog');
@@ -50,6 +51,7 @@
     revision++;
     requestsRevision++;
     requestPage = 1;
+    companionSelectedDate = '';
     dialog.close();
     $('#crm-app').hidden = true;
     $('#companion-app').hidden = true;
@@ -74,6 +76,7 @@
       $('#crm-app').hidden = true;
       $('#companion-name').textContent = user.displayName;
       $('#companion-app').hidden = false;
+      companionSelectedDate = bogotaDateKey();
       await loadCompanionOrders();
       return;
     }
@@ -100,12 +103,41 @@
     return `${part('year')}-${part('month')}-${part('day')}`;
   }
 
-  async function loadCompanionOrders() {
+  function companionDateKey(value) {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value);
+    const part = (type) => parts.find((item) => item.type === type)?.value || '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+
+  function companionDate(value) {
+    return new Date(`${value}T12:00:00-05:00`);
+  }
+
+  function renderCompanionWeek() {
+    const selected = companionDate(companionSelectedDate || bogotaDateKey());
+    const monday = new Date(selected);
+    const weekday = selected.getDay() || 7;
+    monday.setDate(selected.getDate() - weekday + 1);
+    const today = bogotaDateKey();
+    $('#companion-week').innerHTML = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(monday);
+      day.setDate(monday.getDate() + index);
+      const key = companionDateKey(day);
+      const selectedDay = key === companionSelectedDate;
+      const todayLabel = key === today ? '<small>Hoy</small>' : '';
+      const label = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'short' }).format(day).replace('.', '');
+      return `<button type="button" data-companion-date="${key}" class="${selectedDay ? 'active' : ''}"${selectedDay ? ' aria-current="date"' : ''}><span>${escape(label)}</span><strong>${day.getDate()}</strong>${todayLabel}</button>`;
+    }).join('');
+  }
+
+  async function loadCompanionOrders(serviceDate = companionSelectedDate || bogotaDateKey()) {
     if (!user || user.role !== 'companion') return;
-    const serviceDate = bogotaDateKey();
+    companionSelectedDate = typeof serviceDate === 'string' ? serviceDate : companionSelectedDate || bogotaDateKey();
+    serviceDate = companionSelectedDate;
     const container = $('#companion-orders');
     const refreshButton = $('#companion-refresh');
-    $('#companion-date').textContent = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+    renderCompanionWeek();
+    $('#companion-services-date').textContent = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(companionDate(serviceDate));
     $('#companion-status').textContent = '';
     refreshButton.disabled = true;
     container.innerHTML = '<p class="empty-state">Cargando tus servicios…</p>';
@@ -115,7 +147,7 @@
         const started = order.status === 'in_progress' && order.startedAt;
         const startedTime = started ? new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' }).format(new Date(order.startedAt)) : '';
         return `<article class="companion-order ${started ? 'started' : ''}"><div class="companion-order-time"><strong>${escape(order.startTime)}</strong><span>${escape(order.hours)} horas</span></div><div><span class="companion-order-state">${started ? `Iniciado a las ${escape(startedTime)}` : 'Pendiente'}</span><h3>${escape(order.clientName)}</h3><p>${escape(order.activity)}</p><div class="meeting-point"><small>Punto de encuentro</small><strong>${escape(order.address)}</strong></div>${order.notes ? `<p class="companion-order-notes">${escape(order.notes)}</p>` : ''}</div><div class="companion-order-actions"><a class="crm-button secondary" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}" target="_blank" rel="noopener noreferrer">Abrir mapa</a><button type="button" class="crm-button primary" data-start-service="${escape(order.id)}"${started ? ' disabled' : ''}>${started ? 'Servicio iniciado' : 'Iniciar servicio'}</button></div></article>`;
-      }).join('') : '<div class="empty-state"><p>No tienes servicios asignados para hoy.</p></div>';
+      }).join('') : '<div class="empty-state"><p>No tienes servicios asignados para este día.</p></div>';
     } catch (error) { container.replaceChildren(); $('#companion-status').textContent = error.message; }
     finally { refreshButton.disabled = false; }
   }
@@ -534,8 +566,13 @@
   }
   $('#logout-button').addEventListener('click', logout);
   $('#companion-logout').addEventListener('click', logout);
-  $('#companion-refresh').addEventListener('click', loadCompanionOrders);
+  $('#companion-refresh').addEventListener('click', () => loadCompanionOrders());
   document.addEventListener('click', async (event) => {
+    const dayButton = event.target.closest('[data-companion-date]');
+    if (dayButton) {
+      await loadCompanionOrders(dayButton.dataset.companionDate);
+      return;
+    }
     const button = event.target.closest('[data-start-service]');
     if (!button) return;
     button.disabled = true;
