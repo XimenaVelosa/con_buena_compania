@@ -424,7 +424,7 @@
     for (const activity of data.selectedActivities) {
       lines.push('', activity.title || '', activity.description || '', 'No incluye ni se permite:', ...(Array.isArray(activity.exclusions) ? activity.exclusions.map((item) => `• ${item}`) : []));
       const range = Array.isArray(data.timeRanges) ? data.timeRanges.find((item) => item.activityId === activity.id) : null;
-      if (range) lines.push(`Disponibilidad: ${(range.days || []).join(', ')} · ${range.hoursPerDay} horas al día`, `Franja acordada: ${range.startTime} a ${range.endTime}`);
+      if (range) lines.push(`Disponibilidad: ${(range.days || []).join(', ')} · ${range.hoursPerDay} horas al día${range.requestedHoursPerDay && Number(range.requestedHoursPerDay) !== Number(range.hoursPerDay) ? ` (ajustada en la visita; solicitud inicial: ${range.requestedHoursPerDay} horas)` : ''}`, `Franja acordada: ${range.startTime} a ${range.endTime}`);
     }
     if (data.scopeNotice) lines.push('', 'Condiciones de todas las actividades:', data.scopeNotice);
     const modes = { 'trusted-taxi': 'Cuenta con taxi de confianza', 'authorize-taxi': 'Autoriza buscar y coordinar un taxi de un tercero', 'not-needed': 'Actividad en casa o traslado resuelto por la persona', pending: 'Por definir' };
@@ -479,9 +479,9 @@
     const calendar = `<div class="weekly-calendar" aria-label="Disponibilidad semanal">${days.map((day) => {
       const slots = activities.flatMap((activity) => {
         const range = ranges.find((item) => item.activityId === activity.id);
-        return range && Array.isArray(range.days) && range.days.includes(day) ? [{ title: activity.title, start: range.startTime, end: range.endTime, hours: range.hoursPerDay, description: activity.description, exclusions: activity.exclusions }] : [];
+        return range && Array.isArray(range.days) && range.days.includes(day) ? [{ title: activity.title, start: range.startTime, end: range.endTime, hours: range.hoursPerDay, adjusted: range.requestedHoursPerDay && Number(range.requestedHoursPerDay) !== Number(range.hoursPerDay), description: activity.description, exclusions: activity.exclusions }] : [];
       });
-      return `<article class="calendar-day"><h4>${day}</h4>${slots.length ? slots.map((slot) => `<div class="calendar-slot"><strong>${escape(slot.title)}</strong><span>${escape(slot.start && slot.end ? `${slot.start}–${slot.end}` : 'Horario sin registrar')}${slot.hours ? ` · ${escape(slot.hours)} h` : ''}</span><details class="calendar-slot-details report-legal-details"><summary>Ver alcance</summary><p>${escape(slot.description || 'Sin descripción registrada')}</p>${Array.isArray(slot.exclusions) && slot.exclusions.length ? `<ul>${slot.exclusions.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>` : ''}</details></div>`).join('') : '<p>Sin disponibilidad registrada</p>'}</article>`;
+      return `<article class="calendar-day"><h4>${day}</h4>${slots.length ? slots.map((slot) => `<div class="calendar-slot"><strong>${escape(slot.title)}</strong><span>${escape(slot.start && slot.end ? `${slot.start}–${slot.end}` : 'Horario sin registrar')}${slot.hours ? ` · ${escape(slot.hours)} h` : ''}</span>${slot.adjusted ? '<small>Ajustado en la visita</small>' : ''}<details class="calendar-slot-details report-legal-details"><summary>Ver alcance</summary><p>${escape(slot.description || 'Sin descripción registrada')}</p>${Array.isArray(slot.exclusions) && slot.exclusions.length ? `<ul>${slot.exclusions.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>` : ''}</details></div>`).join('') : '<p>Sin disponibilidad registrada</p>'}</article>`;
     }).join('')}</div>`;
     const transportModes = { 'trusted-taxi': 'Cuenta con taxi de confianza', 'authorize-taxi': 'Autoriza buscar y coordinar un taxi de un tercero', 'not-needed': 'Actividad en casa o traslado resuelto por la persona', pending: 'Por definir' };
     const taxiContacts = Array.isArray(data.taxiContacts) ? data.taxiContacts : [];

@@ -41,9 +41,25 @@
     activityId: range.dataset.activityId,
     days: JSON.parse(range.dataset.days || '[]'),
     hoursPerDay: Number(range.dataset.hoursPerDay),
+    requestedHoursPerDay: Number(range.dataset.requestedHoursPerDay),
     startTime: range.querySelector('[data-time-start]').value,
     endTime: range.querySelector('[data-time-end]').value,
-  })).filter((range) => range.startTime || range.endTime);
+  })).filter((range) => range.startTime || range.endTime || (range.requestedHoursPerDay && range.hoursPerDay !== range.requestedHoursPerDay));
+
+  function setRangeDuration(range, value) {
+    const hours = Number(value);
+    const requestedHours = Number(range.dataset.requestedHoursPerDay);
+    range.dataset.hoursPerDay = String(hours);
+    const select = range.querySelector('[data-duration-hours]');
+    if (select) select.value = String(hours);
+    const legend = range.querySelector('[data-duration-legend]');
+    if (legend) legend.textContent = `¿De qué hora a qué hora serían las ${hours} horas?`;
+    const changed = range.querySelector('[data-duration-changed]');
+    if (changed) changed.hidden = !Number.isFinite(requestedHours) || hours === requestedHours;
+    const start = range.querySelector('[data-time-start]');
+    const end = range.querySelector('[data-time-end]');
+    if (start?.value && end) end.value = endTimeFor(start.value, hours);
+  }
 
   function applyRequestedActivities() {
     if (!catalog) return;
@@ -67,30 +83,54 @@
       const range = create('fieldset', 'activity-time-range');
       range.dataset.activityId = activity.id;
       range.dataset.days = JSON.stringify(Array.isArray(requested.days) ? requested.days : []);
-      range.dataset.hoursPerDay = String(requested.hoursPerDay || '');
-      const legend = create('legend', '', `¿De qué hora a qué hora serían las ${requested.hoursPerDay || ''} horas?`);
-      const fields = create('div', 'activity-time-fields');
+      range.dataset.requestedHoursPerDay = String(requested.hoursPerDay || '');
       const saved = currentRanges.get(activity.id);
+      const agreedHours = Number(saved?.hoursPerDay || requested.hoursPerDay || 0);
+      range.dataset.hoursPerDay = String(agreedHours);
+      const legend = create('legend', '', `¿De qué hora a qué hora serían las ${requested.hoursPerDay || ''} horas?`);
+      legend.dataset.durationLegend = '';
+      const durationControl = create('div', 'activity-duration-control');
+      const durationLabel = create('label', '', 'Duración acordada en la visita');
+      const duration = create('select');
+      duration.dataset.durationHours = '';
+      const durationValues = [...new Set([2, 4, 8, agreedHours].filter(Boolean))].sort((a, b) => a - b);
+      durationValues.forEach((hoursValue) => {
+        const option = create('option', '', `${hoursValue} horas`);
+        option.value = String(hoursValue);
+        duration.append(option);
+      });
+      duration.value = String(agreedHours);
+      const changed = create('span', 'activity-duration-changed', 'Ajustado en la visita');
+      changed.dataset.durationChanged = '';
+      changed.hidden = agreedHours === Number(requested.hoursPerDay);
+      duration.addEventListener('change', () => {
+        setRangeDuration(range, duration.value);
+        form.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      durationLabel.append(duration);
+      durationControl.append(durationLabel, changed);
+      const fields = create('div', 'activity-time-fields');
       for (const [key, label] of [['start', 'Desde'], ['end', 'Hasta']]) {
         const field = create('label', '', label);
         const time = create('input');
         time.type = 'time';
         time.dataset[key === 'start' ? 'timeStart' : 'timeEnd'] = '';
         time.value = key === 'end' && saved?.startTime
-          ? endTimeFor(saved.startTime, requested.hoursPerDay)
+          ? endTimeFor(saved.startTime, agreedHours)
           : saved?.[`${key}Time`] || '';
         if (key === 'end') {
           time.readOnly = true;
           time.setAttribute('aria-readonly', 'true');
         } else {
           time.addEventListener('input', () => {
-            range.querySelector('[data-time-end]').value = endTimeFor(time.value, requested.hoursPerDay);
+            range.querySelector('[data-time-end]').value = endTimeFor(time.value, range.dataset.hoursPerDay);
             form.dispatchEvent(new Event('input', { bubbles: true }));
           });
         }
         field.append(time); fields.append(field);
       }
-      range.append(legend, fields);
+      range.append(legend, durationControl, fields);
+      setRangeDuration(range, agreedHours);
       card.querySelector('.activity-card-heading').after(note);
       note.after(range);
     });
@@ -188,9 +228,8 @@
         const range = options.querySelector(`.activity-time-range[data-activity-id="${CSS.escape(saved.activityId || '')}"]`);
         if (!range) return;
         range.querySelector('[data-time-start]').value = saved.startTime || '';
-        range.querySelector('[data-time-end]').value = saved.startTime
-          ? endTimeFor(saved.startTime, range.dataset.hoursPerDay)
-          : saved.endTime || '';
+        setRangeDuration(range, saved.hoursPerDay || range.dataset.hoursPerDay);
+        if (!saved.startTime) range.querySelector('[data-time-end]').value = saved.endTime || '';
       });
     }
     const savedMode = savedDraft?.transportMode || selection?.transportMode;

@@ -17,6 +17,7 @@
 .activity-requested span{font-weight:600}
 .activity-time-range{margin:10px 0 0;padding:12px;border:1px solid #b9ddd8;border-radius:10px;background:#f5fcfa}
 .activity-time-range legend{padding:0 5px;color:#315f5a;font-size:12px;font-weight:700}
+.activity-duration-control{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-bottom:10px}.activity-duration-control label{display:grid;gap:5px;color:#52667f;font-size:11px;font-weight:600}.activity-duration-control select{min-width:116px;padding:8px 30px 8px 10px;border:1px solid #c8d7e5;border-radius:9px;background:#fff;color:#13294b;font:inherit}.activity-duration-changed{margin-bottom:8px;padding:4px 8px;border-radius:999px;background:#f2e8f5;color:#87329a;font-size:9px;font-weight:800}.activity-duration-changed[hidden]{display:none}
 .activity-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .activity-time-fields label{display:grid;gap:5px;color:#52617d;font-size:12px;font-weight:700}
 .activity-time-fields input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid #b9c9d8;border-radius:9px;background:#fff;color:#142957;font:inherit}
