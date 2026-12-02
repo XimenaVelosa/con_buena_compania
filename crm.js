@@ -549,6 +549,14 @@
       $('#detail-visit-date').textContent = `Visita: ${date(record.visitDate)}`;
       dialog.querySelectorAll('[data-client-tab]').forEach((tab) => tab.classList.toggle('active', tab.dataset.clientTab === 'report'));
       $('#detail-content').innerHTML = `<div data-client-panel="report">${buildClientReport(record)}</div><div data-client-panel="orders" hidden>${serviceOrdersContent(record)}</div>`;
+      const orderTable = dialog.querySelector('.service-order-table');
+      if (orderTable) {
+        orderTable.querySelector('thead tr').insertAdjacentHTML('beforeend', '<th>Acciones</th>');
+        (record.serviceOrders || []).slice().reverse().forEach((order, index) => {
+          const row = orderTable.querySelectorAll('tbody tr')[index];
+          row?.insertAdjacentHTML('beforeend', `<td><div class="service-order-actions"><button type="button" data-edit-service-order="${escape(order.id)}">Editar</button><button type="button" data-delete-service-order="${escape(order.id)}">Eliminar</button></div></td>`);
+        });
+      }
       const serviceActivityLabel = dialog.querySelector('[data-service-order-form] select[name="activity"]')?.closest('label');
       if (serviceActivityLabel) {
         if (serviceActivityLabel.firstChild?.nodeType === Node.TEXT_NODE) serviceActivityLabel.firstChild.textContent = 'Actividad del servicio';
@@ -697,6 +705,15 @@
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-focus-service-order]');
     if (!button) return;
+    const form = dialog.querySelector('[data-service-order-form]');
+    if (form?.dataset.editOrderId) {
+      delete form.dataset.editOrderId;
+      form.reset();
+      form.elements.serviceDate.min = new Date().toLocaleDateString('en-CA');
+      form.elements.activity.dispatchEvent(new Event('change', { bubbles: true }));
+      form.querySelector('[type="submit"]').textContent = 'Crear orden de servicio';
+      dialog.querySelector('.service-orders-heading h3').textContent = 'Nueva orden de servicio';
+    }
     const activity = dialog.querySelector('[data-service-order-form] select[name="activity"]');
     activity?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => activity?.focus(), 350);
@@ -708,6 +725,7 @@
     ordersTab?.click();
     const form = dialog.querySelector('[data-service-order-form]');
     if (!form) return;
+    if (form.dataset.editOrderId) dialog.querySelector('[data-focus-service-order]')?.click();
     form.elements.activity.value = button.dataset.scheduleActivity;
     form.elements.serviceDate.value = nextDateForWeekday(button.dataset.scheduleWeekday);
     form.elements.startTime.value = button.dataset.scheduleTime || '';
@@ -729,6 +747,46 @@
     if (isOther) description.focus();
     else description.value = '';
   });
+  document.addEventListener('click', async (event) => {
+    const edit = event.target.closest('[data-edit-service-order]');
+    const remove = event.target.closest('[data-delete-service-order]');
+    if (!edit && !remove) return;
+    const clientId = detailId;
+    const orderId = edit?.dataset.editServiceOrder || remove.dataset.deleteServiceOrder;
+    if (remove) {
+      if (!window.confirm('¿Eliminar esta orden de servicio? Esta acción no se puede deshacer.')) return;
+      remove.disabled = true;
+      try {
+        await api(`/clients/${encodeURIComponent(clientId)}/service-orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+        await openDetail(clientId);
+        dialog.querySelector('[data-client-tab="orders"]')?.click();
+      } catch (err) { window.alert(err.message); remove.disabled = false; }
+      return;
+    }
+    try {
+      const record = await api(`/clients/${encodeURIComponent(clientId)}`);
+      const order = (record.serviceOrders || []).find((item) => item.id === orderId);
+      const form = dialog.querySelector('[data-service-order-form]');
+      if (!order || !form || detailId !== clientId) return;
+      form.dataset.editOrderId = order.id;
+      const select = form.elements.activity;
+      const isOther = order.activity.startsWith('Otra actividad por evaluar: ');
+      if (!isOther && !Array.from(select.options).some((option) => option.value === order.activity)) select.add(new Option(order.activity, order.activity));
+      select.value = isOther ? '__other__' : order.activity;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      if (isOther) form.elements.otherActivity.value = order.activity.slice('Otra actividad por evaluar: '.length);
+      form.elements.companionUserId.value = order.assignedCompanionId;
+      form.elements.serviceDate.removeAttribute('min');
+      form.elements.serviceDate.value = order.serviceDate;
+      form.elements.startTime.value = order.startTime;
+      form.elements.hours.value = String(order.hours);
+      form.elements.address.value = order.address || '';
+      form.elements.notes.value = order.notes || '';
+      form.querySelector('[type="submit"]').textContent = 'Guardar cambios';
+      dialog.querySelector('.service-orders-heading h3').textContent = 'Editar orden de servicio';
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) { window.alert(err.message); }
+  });
   document.addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-service-order-form]');
     if (!form) return;
@@ -742,12 +800,13 @@
     submit.textContent = 'Guardando…';
     error.textContent = '';
     try {
-      await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders`, { method: 'POST', body: JSON.stringify({ activity, companionUserId: data.get('companionUserId'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
+      const orderId = form.dataset.editOrderId;
+      await api(`/clients/${encodeURIComponent(form.dataset.serviceOrderForm)}/service-orders${orderId ? `/${encodeURIComponent(orderId)}` : ''}`, { method: orderId ? 'PUT' : 'POST', body: JSON.stringify({ activity, companionUserId: data.get('companionUserId'), serviceDate: data.get('serviceDate'), startTime: data.get('startTime'), hours: Number(data.get('hours')), address: data.get('address'), notes: data.get('notes') }) });
       await openDetail(form.dataset.serviceOrderForm);
       const ordersTab = dialog.querySelector('[data-client-tab="orders"]');
       ordersTab.click();
     } catch (submitError) { error.textContent = submitError.message; }
-    finally { submit.disabled = false; submit.textContent = 'Crear orden de servicio'; }
+    finally { submit.disabled = false; submit.textContent = form.dataset.editOrderId ? 'Guardar cambios' : 'Crear orden de servicio'; }
   });
   $('#client-search').addEventListener('input', render);
   $('#visit-search').addEventListener('input', render);
