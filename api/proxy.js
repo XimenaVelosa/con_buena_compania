@@ -14,16 +14,18 @@ module.exports = async function handler(request, response) {
   const crmRoute = (/^\/(?:auth\/(?:login|logout|session)|clients(?:\/(?:privacy-notice|activity-options))?)$/.test(path)
     && ['GET', 'POST'].includes(request.method))
     || (/^\/clients\/[a-f0-9-]{36}$/.test(path) && ['GET', 'DELETE'].includes(request.method));
-  const serviceOrderRoute = /^\/clients\/[a-f0-9-]{36}\/service-orders$/.test(path) && request.method === 'POST';
+  const serviceOrderRoute = (/^\/clients\/[a-f0-9-]{36}\/service-orders$/.test(path) && request.method === 'POST')
+    || (/^\/clients\/[a-f0-9-]{36}\/service-orders\/[a-f0-9-]{36}$/.test(path) && ['PUT', 'DELETE'].includes(request.method));
+  const pbaRoute = /^\/clients\/[a-f0-9-]{36}\/pba$/.test(path) && request.method === 'PUT';
   const usersRoute = (path === '/users' && ['GET', 'POST'].includes(request.method))
     || (/^\/users\/[a-f0-9-]{36}\/password$/.test(path) && request.method === 'PATCH')
     || (/^\/users\/[a-f0-9-]{36}$/.test(path) && request.method === 'DELETE');
   const companionRoute = (path === '/companion/orders' && request.method === 'GET')
     || (/^\/companion\/orders\/[a-f0-9-]{36}\/start$/.test(path) && request.method === 'POST');
-  if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute && !usersRoute && !companionRoute) {
+  if (!serviceRequestRoute && !crmRoute && !serviceOrderRoute && !pbaRoute && !usersRoute && !companionRoute) {
     response.status(404).json({ message: 'Ruta no disponible.' }); return;
   }
-  if (['POST', 'PATCH', 'DELETE'].includes(request.method) && request.headers['x-crm-request'] !== '1') {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) && request.headers['x-crm-request'] !== '1') {
     response.status(403).json({ message: 'Solicitud no autorizada.' }); return;
   }
   try {
@@ -41,7 +43,7 @@ module.exports = async function handler(request, response) {
     if (path === '/companion/orders' && request.method === 'GET' && serviceDate !== null) upstreamUrl.searchParams.set('date', serviceDate);
     const upstream = await fetch(upstreamUrl, {
       method: request.method, headers, redirect: 'error', signal: AbortSignal.timeout(20000),
-      ...(['POST', 'PATCH'].includes(request.method) ? { body: typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {}) } : {}),
+      ...(['POST', 'PUT', 'PATCH'].includes(request.method) ? { body: typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {}) } : {}),
     });
     const cookies = upstream.headers.getSetCookie();
     if (cookies.length) response.setHeader('Set-Cookie', cookies);
