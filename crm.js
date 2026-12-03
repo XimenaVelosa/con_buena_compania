@@ -18,7 +18,7 @@
   const dialog = $('#client-detail');
   const scheduleVisitDialog = $('#schedule-visit-dialog');
   const quotationDialog = $('#quotation-dialog');
-  const knownRoutes = ['home', 'clients', 'visits', 'pba', 'requests', 'users', 'new-visit'];
+  const knownRoutes = ['home', 'clients', 'visits', 'pba', 'interviews', 'requests', 'users', 'new-visit'];
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const plain = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -364,7 +364,7 @@
       if (link.dataset.route === (selected === 'new-visit' ? 'visits' : selected)) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.title = `${{ home: 'Inicio', clients: 'Clientes', visits: 'Visitas', pba: 'PBA', requests: 'Solicitudes', users: 'Usuarios', 'new-visit': 'Nueva visita' }[selected]} · Con Buena Compañía`;
+    document.title = `${{ home: 'Inicio', clients: 'Clientes', visits: 'Visitas', pba: 'PBA', interviews: 'Entrevistas RH', requests: 'Solicitudes', users: 'Usuarios', 'new-visit': 'Nueva visita' }[selected]} · Con Buena Compañía`;
     if (selected === 'new-visit') document.dispatchEvent(new Event('cbc:open-visit'));
     if (selected === 'requests') loadRequests();
     if (selected === 'users') loadUsers();
