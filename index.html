@@ -95,9 +95,10 @@ nav .cta:hover{background:#68247a}
 .jhead{text-align:center;margin:0 auto 28px;padding:0 16px}
 .jhead h2{font-size:clamp(30px,4vw,44px);color:var(--ink)}
 .rows{display:grid;gap:clamp(18px,2.6vw,32px)}
-.row{display:flex;width:100%;overflow-x:auto;gap:clamp(14px,2vw,24px);padding:4px 16px 16px;box-sizing:border-box;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-inline:contain;touch-action:pan-x}
+.row{display:flex;width:100%;overflow-x:auto;gap:clamp(14px,2vw,24px);padding:4px 16px 16px;box-sizing:border-box;scroll-snap-type:x proximity;scroll-behavior:auto;scrollbar-width:none;overscroll-behavior-inline:contain;touch-action:pan-x}
 .row::-webkit-scrollbar{display:none}
 .row.rev{direction:ltr}
+.row.auto-moving{scroll-snap-type:none}
 .rows.paused .row{scroll-behavior:auto}
 .cv{box-shadow:0 10px 30px rgba(19,41,75,.12);position:relative;flex:0 0 clamp(250px,28vw,360px);aspect-ratio:16/10;border-radius:12px;overflow:hidden;container-type:inline-size;background:var(--b);color:var(--f);transition:transform .35s;scroll-snap-align:start;user-select:none}
 .cv:hover{transform:translateY(-6px)}
@@ -319,8 +320,10 @@ $('rowB').innerHTML=rowB.map(c=>card(c)).join('');
 
 /* Los servicios se pueden deslizar manualmente en móvil y arrastrar con el ratón. */
 carouselRows.forEach(row=>{
+  row.classList.add('auto-moving');
   let startX=0,startScroll=0,dragging=false;
   row.addEventListener('pointerdown',event=>{
+    interactionPause=true;clearTimeout(resumeTimer);row.classList.remove('auto-moving');
     if(event.pointerType!=='mouse')return;
     dragging=true;startX=event.clientX;startScroll=row.scrollLeft;row.setPointerCapture(event.pointerId);row.classList.add('dragging');
   });
@@ -328,20 +331,23 @@ carouselRows.forEach(row=>{
     if(!dragging)return;
     row.scrollLeft=startScroll-(event.clientX-startX);
   });
-  const stopDragging=event=>{if(!dragging)return;dragging=false;row.releasePointerCapture?.(event.pointerId);row.classList.remove('dragging')};
+  const stopDragging=event=>{if(dragging){dragging=false;row.releasePointerCapture?.(event.pointerId);row.classList.remove('dragging')}clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{interactionPause=false;row.classList.add('auto-moving')},1400)};
   row.addEventListener('pointerup',stopDragging);row.addEventListener('pointercancel',stopDragging);
 });
 
-let paused=RM;
-const stepRow=row=>{
-  if(paused)return;
-  const first=row.querySelector('.cv');if(!first)return;
-  const gap=parseFloat(getComputedStyle(row).gap)||0;
-  const step=first.getBoundingClientRect().width+gap;
-  const max=row.scrollWidth-row.clientWidth;
-  row.scrollTo({left:row.scrollLeft+step>max?0:row.scrollLeft+step,behavior:'smooth'});
+let paused=RM,interactionPause=false,resumeTimer;
+let lastFrame=performance.now();
+const moveContinuously=now=>{
+  const delta=Math.min(40,now-lastFrame);lastFrame=now;
+  if(!paused&&!interactionPause)carouselRows.forEach(row=>{
+    const max=row.scrollWidth-row.clientWidth;
+    if(max<=0)return;
+    const next=row.scrollLeft+(delta*.035);
+    row.scrollTo({left:next>=max-1?0:next,behavior:'auto'});
+  });
+  requestAnimationFrame(moveContinuously);
 };
-if(!RM)setInterval(()=>carouselRows.forEach(stepRow),5000);
+if(!RM)requestAnimationFrame(moveContinuously);
 $('mqp').addEventListener('click',()=>{paused=!paused;$('rows').classList.toggle('paused',paused);$('mqp').textContent=paused?'Reanudar movimiento':'Pausar movimiento'});
 
 /* turnos */
