@@ -95,11 +95,11 @@ nav .cta:hover{background:#68247a}
 .jhead{text-align:center;margin:0 auto 28px;padding:0 16px}
 .jhead h2{font-size:clamp(30px,4vw,44px);color:var(--ink)}
 .rows{display:grid;gap:clamp(18px,2.6vw,32px)}
-.row{display:flex;width:max-content;animation:mq 80s linear infinite}
-.row.rev{animation-direction:reverse;animation-duration:70s}
-.rows:hover .row,.rows:focus-within .row,.rows.paused .row{animation-play-state:paused}
-@keyframes mq{to{transform:translateX(-50%)}}
-.cv{box-shadow:0 10px 30px rgba(19,41,75,.12);position:relative;flex:none;width:clamp(320px,36vw,500px);aspect-ratio:16/10;margin-right:clamp(18px,2.6vw,36px);border-radius:12px;overflow:hidden;container-type:inline-size;background:var(--b);color:var(--f);transition:transform .35s}
+.row{display:flex;width:100%;overflow-x:auto;gap:clamp(14px,2vw,24px);padding:4px 16px 16px;box-sizing:border-box;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-inline:contain;touch-action:pan-x}
+.row::-webkit-scrollbar{display:none}
+.row.rev{direction:ltr}
+.rows.paused .row{scroll-behavior:auto}
+.cv{box-shadow:0 10px 30px rgba(19,41,75,.12);position:relative;flex:0 0 clamp(250px,28vw,360px);aspect-ratio:16/10;border-radius:12px;overflow:hidden;container-type:inline-size;background:var(--b);color:var(--f);transition:transform .35s;scroll-snap-align:start;user-select:none}
 .cv:hover{transform:translateY(-6px)}
 .cv header{position:relative;top:auto;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:2;display:flex;align-items:center;gap:3.4cqw;padding:2.6cqw 3.6cqw;font-size:max(11px,2.2cqw)}
 .cv header b{font-weight:800;margin-right:auto}
@@ -119,8 +119,8 @@ nav .cta:hover{background:#68247a}
 @keyframes float{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-60px);opacity:0}}
 @keyframes glow2{0%,100%{opacity:.7}50%{opacity:1}}
 @keyframes fan{0%,100%{transform:rotate(0)}50%{transform:rotate(calc(var(--r)*.25))}}
-@media(max-width:600px){.cv header span{display:none}.cv h3{font-size:10cqw}.cv p{width:44%}}
-@media (prefers-reduced-motion:reduce){.row{width:auto;overflow-x:auto;padding-inline:16px}.row .cv[aria-hidden]{display:none}}
+@media(max-width:600px){.cv{flex-basis:clamp(245px,78vw,310px)}.cv header span{display:none}.cv h3{font-size:10cqw}.cv p{width:44%}}
+@media (prefers-reduced-motion:reduce){.row{scroll-behavior:auto}.row .cv[aria-hidden]{display:none}}
 /* escenas */
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes bob{50%{transform:translateY(-7px)}}
@@ -313,10 +313,36 @@ const card=(c,clone)=>{const s=STOPS.find(x=>x.id===c.id);const tab=clone?' tabi
  return `<article class="cv" style="--b:${c.b};--f:${c.f};--ff:${c.ff};--fw:${c.fw}"${clone?' aria-hidden="true"':''}>
 <header><b></b><a class="wa2" href="https://wa.me/573104700025?text=${encodeURIComponent('Hola, estoy interesada en el servicio de '+s.w+'.')}" target="_blank" rel="noopener"${tab}>${WAI}Consultar</a></header>
 <h3>${c.t}</h3><p>${s.d}</p><svg class="art" viewBox="0 0 200 200" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${ART[c.id]}</svg></article>`};
-const rowA=CV.slice(0,5),rowB=CV.slice(5);
-$('rowA').innerHTML=rowA.map(c=>card(c)).join('')+rowA.map(c=>card(c,1)).join('');
-$('rowB').innerHTML=rowB.map(c=>card(c)).join('')+rowB.map(c=>card(c,1)).join('');
-$('mqp').addEventListener('click',()=>{const p=$('rows').classList.toggle('paused');$('mqp').textContent=p?'Reanudar movimiento':'Pausar movimiento'});
+const rowA=CV.slice(0,5),rowB=CV.slice(5),carouselRows=[$('rowA'),$('rowB')];
+$('rowA').innerHTML=rowA.map(c=>card(c)).join('');
+$('rowB').innerHTML=rowB.map(c=>card(c)).join('');
+
+/* Los servicios se pueden deslizar manualmente en móvil y arrastrar con el ratón. */
+carouselRows.forEach(row=>{
+  let startX=0,startScroll=0,dragging=false;
+  row.addEventListener('pointerdown',event=>{
+    if(event.pointerType!=='mouse')return;
+    dragging=true;startX=event.clientX;startScroll=row.scrollLeft;row.setPointerCapture(event.pointerId);row.classList.add('dragging');
+  });
+  row.addEventListener('pointermove',event=>{
+    if(!dragging)return;
+    row.scrollLeft=startScroll-(event.clientX-startX);
+  });
+  const stopDragging=event=>{if(!dragging)return;dragging=false;row.releasePointerCapture?.(event.pointerId);row.classList.remove('dragging')};
+  row.addEventListener('pointerup',stopDragging);row.addEventListener('pointercancel',stopDragging);
+});
+
+let paused=RM;
+const stepRow=row=>{
+  if(paused)return;
+  const first=row.querySelector('.cv');if(!first)return;
+  const gap=parseFloat(getComputedStyle(row).gap)||0;
+  const step=first.getBoundingClientRect().width+gap;
+  const max=row.scrollWidth-row.clientWidth;
+  row.scrollTo({left:row.scrollLeft+step>max?0:row.scrollLeft+step,behavior:'smooth'});
+};
+if(!RM)setInterval(()=>carouselRows.forEach(stepRow),5000);
+$('mqp').addEventListener('click',()=>{paused=!paused;$('rows').classList.toggle('paused',paused);$('mqp').textContent=paused?'Reanudar movimiento':'Pausar movimiento'});
 
 /* turnos */
 let tn=12;if(!RM)setInterval(()=>{tn=tn>=98?12:tn+1;document.querySelectorAll('.turno').forEach(x=>x.textContent='A-'+tn)},4000);
